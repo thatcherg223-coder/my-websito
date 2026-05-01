@@ -1,0 +1,2913 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Game</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon3.png">
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; font-family: 'Courier New', monospace; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+        #ui {
+            position: fixed; inset: 0; z-index: 20;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(ellipse at center, #001200 0%, #000800 60%, #000000 100%);
+            font-family: 'Courier New', monospace;
+        }
+        #menu-title {
+            color: #00ff80; font-size: clamp(32px, 6vw, 72px); font-weight: bold;
+            text-shadow: 0 0 30px #00ff80, 0 0 60px #00aa40;
+            letter-spacing: 0.15em; margin-bottom: 12px;
+        }
+        #menu-sub {
+            color: rgba(0,255,100,0.45); font-size: clamp(10px,1.5vw,16px);
+            letter-spacing: 0.3em; margin-bottom: clamp(30px,6vh,70px);
+        }
+        .menu-btn {
+            background: transparent; color: #00ff80; border: 2px solid #00ff80;
+            padding: clamp(12px,2vh,20px) clamp(40px,6vw,80px);
+            font-size: clamp(14px,2.2vw,24px); font-family: 'Courier New', monospace;
+            font-weight: bold; letter-spacing: 0.2em; cursor: pointer;
+            margin: clamp(6px,1vh,12px) 0; width: clamp(220px,35vw,420px);
+            transition: all 0.15s; text-transform: uppercase;
+            box-shadow: 0 0 12px rgba(0,255,80,0.25);
+        }
+        .menu-btn:hover { background: rgba(0,255,80,0.12); box-shadow: 0 0 24px rgba(0,255,80,0.55); color: #fff; border-color: #fff; }
+        .menu-btn.primary { border-color: #00ff80; }
+        .menu-btn.secondary { border-color: rgba(0,200,80,0.55); color: rgba(0,255,80,0.7); font-size: clamp(11px,1.6vw,18px); }
+        .menu-btn.secondary:hover { border-color: #00ff80; color: #00ff80; }
+        #menu-grid { display: flex; flex-direction: column; align-items: center; }
+        #countdown-overlay {
+            position: fixed; inset: 0; z-index: 15; pointer-events: none;
+            display: none; align-items: center; justify-content: center;
+            flex-direction: column;
+        }
+        #countdown-number {
+            font-size: clamp(80px, 18vw, 220px); font-weight: bold;
+            font-family: 'Courier New', monospace; color: #fff;
+            text-shadow: 0 0 40px #ff2200, 0 0 80px #ff0000;
+            line-height: 1;
+        }
+        textarea {
+            background: #000; color: #0f0; border: 1px solid #0f0;
+            width: 94%; height: 60px; padding: 5px; margin: 5px 0;
+            font-family: monospace; font-size: 10px; word-break: break-all;
+        }
+        #status { font-size: 10px; color: #ff0; margin: 6px 0; min-height: 13px; font-weight: bold; border-bottom: 1px solid #030; padding-bottom: 4px; }
+        #hud { display: none; }
+        .step-label { color: #888; font-size: 9px; margin-top: 5px; text-transform: uppercase; }
+        #log { font-size: 8px; color: #555; margin-top: 5px; max-height: 40px; overflow: hidden; }
+        #relay-badge { font-size: 8px; color: #888; margin-top: 4px; padding: 2px 4px; border: 1px solid #333; display: inline-block; }
+        #relay-badge.direct { color: #0f0; border-color: #0f0; }
+        #relay-badge.relay  { color: #ff0; border-color: #ff0; }
+        #kill-feed {
+            position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+            color: #f80; font-size: 13px; font-weight: bold; pointer-events: none;
+            text-shadow: 0 0 8px #f80; opacity: 0; transition: opacity 0.5s;
+            font-family: 'Courier New', monospace; white-space: nowrap;
+        }
+        #ammo-bar {
+            position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%);
+            pointer-events: none; display: flex; gap: 4px;
+        }
+        .ammo-pip { width: 8px; height: 18px; background: #0f0; border: 1px solid #0a0; transition: background 0.1s; }
+        .ammo-pip.empty { background: #002200; }
+        #health-bar-wrap { display: none; }
+        #ammo-bar { display: none; }
+        #score-display { display: none; }
+        #kill-counter {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            color: #f0f; font-size: 13px; font-family: monospace; pointer-events: none;
+            text-shadow: 0 0 6px #f0f; font-weight: bold; white-space: nowrap;
+        }
+        /* YouTube player hidden off-screen */
+        #yt-player-wrap {
+            position: absolute; left: -9999px; top: -9999px;
+            width: 1px; height: 1px; overflow: hidden;
+        }
+        #music-now {
+            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+            color: rgba(0,255,100,0.5); font-size: 9px; font-family: monospace;
+            pointer-events: none; text-align: center;
+        }
+    </style>
+</head>
+<body>
+<header><h1>CyberQuest</h1></header>
+<nav>
+<div id="urls">
+    <a href="index.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="game.html">Game</a>
+    <a href="gallery.html">Gallery</a>
+    <a href="contact.html">Contact</a>
+    <a href="feedback.html">Feedback</a>
+</div>
+</nav>
+<div class="section">
+<table border="1">
+<tr><th>Feature</th><th>Status</th></tr>
+<tr><td>AI</td><td>Done</td></tr>
+</table>
+<!DOCTYPE html>
+<html>
+<body>
+
+<div id="ui">
+    <div id="menu-title">⚡ ARCADE AXIS ⚡</div>
+    <div id="menu-sub">TACTICAL AIR COMBAT SIM</div>
+    <div id="menu-grid">
+        <button class="menu-btn primary" onclick="startSolo()">SOLO</button>
+        <button class="menu-btn primary" onclick="startTwoPlayer()">TWO PLAYER</button>
+        <button class="menu-btn secondary" onclick="openSettings()">SETTINGS</button>
+    </div>
+</div>
+<div id="countdown-overlay">
+    <div id="countdown-number">5</div>
+</div>
+
+<div id="hud">
+    SPD <span id="h-v">0</span><br>
+    ALT <span id="h-a">0</span><br>
+    <span id="h-score" style="color:#0ff;"></span>
+</div>
+
+<div id="kill-feed"></div>
+<div id="score-display"></div>
+<div id="kill-counter"></div>
+
+<div id="health-bar-wrap">
+    <span>HULL</span>
+    <div id="health-bar"><div id="health-fill" style="width:100%"></div></div>
+</div>
+
+<div id="ammo-bar"></div>
+<div id="music-now"></div>
+
+<canvas id="game"></canvas>
+<script>
+// ═══════════════════════════════════════════════════════
+//  WEB AUDIO CHIPTUNE — works in Google Sites & everywhere
+// ═══════════════════════════════════════════════════════
+let audioCtx = null, analyser = null, waveData = null;
+let musicPlaying = false, stepIdx = 0, nextStepTime = 0;
+let schedTimer = null;
+let currentTrackIdx = 0;
+
+const AHEAD = 0.15;
+const SCHED_MS = 40;
+
+// ── Extended chromatic note table ────────────────────────────────
+const N = {
+    _:0,
+    G1:49.00,  Ab1:51.91, A1:55.00,  Bb1:58.27, B1:61.74,
+    C2:65.41,  D2:73.42,  Eb2:77.78, E2:82.41,  F2:87.31,
+    Fs2:92.50, G2:98.00,  Ab2:103.83,A2:110.00, Bb2:116.54,B2:123.47,
+    C3:130.81, D3:146.83, Eb3:155.56,E3:164.81, F3:174.61, Fs3:185.00,
+    G3:196.00, Ab3:207.65,A3:220.00, Bb3:233.08,B3:246.94,
+    C4:261.63, D4:293.66, Eb4:311.13,E4:329.63, F4:349.23, Fs4:369.99,
+    G4:392.00, Ab4:415.30,A4:440.00, Bb4:466.16,B4:493.88,
+    C5:523.25, D5:587.33, Eb5:622.25,E5:659.25, F5:698.46,
+    G5:783.99, Ab5:830.61,A5:880.00, Bb5:932.33,B5:987.77, C6:1046.5
+};
+
+// ── TRACK 1: ARCADE AXIS FM ──────────────────────────────────────────
+// Cm → Ab → Eb → Bb · BPM 126 · upbeat synthwave
+const T1 = {
+    name: 'ARCADE AXIS FM', bpm: 126,
+    mel: [
+        'C5','_','_','_',  'Eb5','_','G5','_',  'C5','_','Bb4','_',  'G4','_','_','_',
+        'Ab4','_','_','_', 'C5','_','Eb5','_',  'Ab4','_','G4','_',  'Eb4','_','_','_',
+        'Eb5','_','_','_', 'G5','_','Bb5','_',  'Eb5','_','D5','_',  'C5','_','_','_',
+        'Bb4','_','_','_', 'D5','_','F5','_',   'Bb4','_','Ab4','_', 'G4','_','_','_'
+    ],
+    arp: [
+        'C5','_','Eb5','_',  'G5','_','C6','_',   'G5','_','Eb5','_',  'C5','_','G4','_',
+        'Ab4','_','C5','_',  'Eb5','_','Ab5','_',  'Eb5','_','C5','_',  'Ab4','_','Eb4','_',
+        'Eb5','_','G5','_',  'Bb5','_','Eb5','_',  'G5','_','Bb5','_',  'Eb5','_','D5','_',
+        'Bb4','_','D5','_',  'F5','_','Bb5','_',   'F5','_','D5','_',   'Bb4','_','Ab4','_'
+    ],
+    bas: [
+        'C3','_','_','C3',   'G2','_','_','G2',   'C3','_','_','Eb3',  'G3','_','_','_',
+        'Ab2','_','_','Ab2', 'Eb3','_','_','Eb3', 'Ab2','_','_','C3',  'Eb3','_','_','_',
+        'Eb3','_','_','Eb3', 'Bb2','_','_','Bb2', 'Eb3','_','_','G3',  'Bb3','_','_','_',
+        'Bb2','_','_','Bb2', 'F3','_','_','F3',   'Bb2','_','_','D3',  'F3','_','_','_'
+    ],
+    sub: [
+        'C2','_','_','_',  'C2','_','_','_',  'C2','_','_','_',  'G2','_','_','_',
+        'Ab1','_','_','_', 'Ab1','_','_','_', 'Ab1','_','_','_', 'Eb2','_','_','_',
+        'Eb2','_','_','_', 'Eb2','_','_','_', 'Eb2','_','_','_', 'Bb1','_','_','_',
+        'Bb1','_','_','_', 'Bb1','_','_','_', 'Bb1','_','_','_', 'F2','_','_','_'
+    ],
+    pads: [[N.C3,N.Eb3,N.G3],[N.Ab2,N.C3,N.Eb3],[N.Eb3,N.G3,N.Bb3],[N.Bb2,N.D3,N.F3]],
+    kik:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snr:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1]
+};
+
+// ── TRACK 2: THREAT LEVEL RED ────────────────────────────────────────
+// E Phrygian · BPM 95 · slow, dark, brooding — the ominous track
+// Phrygian's flat-2 (F over E tonic) creates maximum tension
+const T2 = {
+    name: 'THREAT LEVEL RED', bpm: 95,
+    mel: [
+        // Em — sparse descending line
+        'E5','_','_','_', '_','_','B4','_', 'G4','_','_','_', 'E4','_','_','_',
+        // F (Phrygian ♭2 — the most ominous interval in the mode)
+        'F5','_','_','_', '_','_','C5','_', 'A4','_','_','_', 'F4','_','_','_',
+        // Cm — dark shift inward
+        'G4','_','Eb4','_', '_','_','G4','_', 'C5','_','_','_', 'Eb4','_','G4','_',
+        // Bdim — tritone, maximum unease
+        'B4','_','_','_', 'F4','_','_','_', 'D4','_','_','_', 'B3','_','_','_'
+    ],
+    arp: [
+        // Em downward
+        'E4','_','B3','_', 'G3','_','E3','_', 'B3','_','G3','_', 'E3','_','_','_',
+        // F major (clashes against Em tonal centre → eerie)
+        'F4','_','C4','_', 'A3','_','F3','_', 'C4','_','A3','_', 'F3','_','_','_',
+        // Cm arp
+        'C4','_','G3','_', 'Eb3','_','C3','_', 'G3','_','Eb3','_', 'C3','_','_','_',
+        // Bdim (tritone interval — devil's interval)
+        'B3','_','Fs3','_', 'D3','_','B2','_', 'Fs3','_','D3','_', 'B2','_','_','_'
+    ],
+    bas: [
+        'E2','_','_','E2', '_','_','_','_', 'E2','_','_','_', 'B1','_','_','_',
+        'F2','_','_','F2', '_','_','_','_', 'F2','_','_','_', 'C2','_','_','_',
+        'C2','_','_','C2', '_','_','_','_', 'Eb2','_','_','_','G2','_','_','_',
+        'B1','_','_','B1', '_','_','_','_', 'B1','_','D2','_', 'Fs2','_','_','_'
+    ],
+    sub: [
+        'E2','_','_','_', 'E2','_','_','_', 'E2','_','_','_', 'E2','_','_','_',
+        'F2','_','_','_', 'F2','_','_','_', 'F2','_','_','_', 'F2','_','_','_',
+        'C2','_','_','_', 'C2','_','_','_', 'C2','_','_','_', 'C2','_','_','_',
+        'B1','_','_','_', 'B1','_','_','_', 'B1','_','_','_', 'B1','_','_','_'
+    ],
+    pads: [
+        [N.E3,N.G3,N.B3],   // Em
+        [N.F3,N.A3,N.C4],   // F  (Phrygian colour)
+        [N.C3,N.Eb3,N.G3],  // Cm (dark shift)
+        [N.B2,N.D3,N.Fs3],  // Bdim (max tension)
+    ],
+    kik:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0],  // sparse, off-beat — unsettling
+    snr:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],  // ghost hit on 16
+    hat:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0]   // quarter-note only — oppressive space
+};
+
+// ── TRACK 3: COMBAT ZONE ─────────────────────────────────────────────
+// Am → G → F → E · BPM 148 · fast, aggressive, relentless
+const T3 = {
+    name: 'COMBAT ZONE', bpm: 148,
+    mel: [
+        'A5','_','_','_', 'E5','_','A5','_', 'C5','_','E5','_', 'A4','_','_','_',
+        'G5','_','_','_', 'D5','_','G5','_', 'B4','_','D5','_', 'G4','_','_','_',
+        'F5','_','_','_', 'C5','_','F5','_', 'A4','_','C5','_', 'F4','_','_','_',
+        'E5','_','_','_', 'B4','_','E5','_', 'G4','_','B4','_', 'E4','_','B3','_'
+    ],
+    arp: [
+        'A4','_','C5','_', 'E5','_','A5','_', 'E5','_','C5','_', 'A4','_','E4','_',
+        'G4','_','B4','_', 'D5','_','G5','_', 'D5','_','B4','_', 'G4','_','D4','_',
+        'F4','_','A4','_', 'C5','_','F5','_', 'C5','_','A4','_', 'F4','_','C4','_',
+        'E4','_','G4','_', 'B4','_','E5','_', 'B4','_','G4','_', 'E4','_','B3','_'
+    ],
+    bas: [
+        'A2','_','_','A2', 'A2','_','_','_', 'A2','_','_','A2', 'E2','_','_','_',
+        'G2','_','_','G2', 'G2','_','_','_', 'G2','_','_','G2', 'D2','_','_','_',
+        'F2','_','_','F2', 'F2','_','_','_', 'F2','_','_','F2', 'C2','_','_','_',
+        'E2','_','_','E2', 'E2','_','_','_', 'E2','_','_','E2', 'B1','_','_','_'
+    ],
+    sub: [
+        'A1','_','_','_', 'A1','_','_','_', 'A1','_','_','_', 'A1','_','_','_',
+        'G1','_','_','_', 'G1','_','_','_', 'G1','_','_','_', 'G1','_','_','_',
+        'F2','_','_','_', 'F2','_','_','_', 'F2','_','_','_', 'F2','_','_','_',
+        'E2','_','_','_', 'E2','_','_','_', 'E2','_','_','_', 'B1','_','_','_'
+    ],
+    pads: [
+        [N.A2,N.C3,N.E3],  // Am
+        [N.G2,N.B2,N.D3],  // G
+        [N.F2,N.A2,N.C3],  // F
+        [N.E2,N.G2,N.B2],  // Em (tension before repeat)
+    ],
+    kik:  [1,0,0,0, 1,0,1,0, 1,0,0,0, 1,0,1,0],  // driving double kick
+    snr:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1]
+};
+
+const TRACKS = [T1, T2, T3];
+
+function playOsc(freq, type, t, dur, vol) {
+    if (!freq) return;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.88);
+    osc.connect(g); g.connect(analyser);
+    osc.start(t); osc.stop(t + dur);
+}
+
+function playKick(t) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.frequency.setValueAtTime(180, t);
+    osc.frequency.exponentialRampToValueAtTime(0.001, t + 0.28);
+    g.gain.setValueAtTime(0.9, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    osc.connect(g); g.connect(analyser);
+    osc.start(t); osc.stop(t + 0.28);
+}
+
+function playNoise(t, dur, hpFreq, vol) {
+    const frames = Math.ceil(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, frames, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < frames; i++) d[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    const filt = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    src.buffer = buf;
+    filt.type = 'highpass'; filt.frequency.value = hpFreq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filt); filt.connect(g); g.connect(analyser);
+    src.start(t); src.stop(t + dur);
+}
+
+function playPad(freqs, t, dur) {
+    freqs.forEach(f => {
+        [-6, 0, 6].forEach(cents => {
+            const df = f * Math.pow(2, cents / 1200);
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(df, t);
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(0.030, t + 0.18);
+            g.gain.setValueAtTime(0.030, t + dur - 0.3);
+            g.gain.linearRampToValueAtTime(0, t + dur);
+            osc.connect(g); g.connect(analyser);
+            osc.start(t); osc.stop(t + dur);
+        });
+    });
+}
+
+function scheduleStep(t, si) {
+    const trk = TRACKS[currentTrackIdx];
+    const stp = (60 / trk.bpm) / 4;
+    const i64 = si % 64;
+    const i16 = si % 16;
+    const bar = Math.floor(i64 / 16);
+
+    playOsc(N[trk.mel[i64]], 'square',   t, stp * 0.82, 0.09);
+    playOsc(N[trk.arp[i64]], 'square',   t, stp * 0.45, 0.055);
+    playOsc(N[trk.bas[i64]], 'sawtooth', t, stp * 1.7,  0.17);
+    playOsc(N[trk.sub[i64]], 'sine',     t, stp * 1.9,  0.20);
+
+    if (trk.kik[i16]) playKick(t);
+    if (trk.snr[i16]) playNoise(t, 0.12, 2000, 0.40);
+    if (trk.hat[i16]) {
+        const isOpen = (i16 === 14 || i16 === 15);
+        playNoise(t, isOpen ? 0.09 : 0.028, 7000, 0.13);
+    }
+    if (i64 % 16 === 0) playPad(trk.pads[bar], t, stp * 16);
+}
+
+function runScheduler() {
+    if (!audioCtx) return;
+    const stp = (60 / TRACKS[currentTrackIdx].bpm) / 4;
+    while (nextStepTime < audioCtx.currentTime + AHEAD) {
+        scheduleStep(nextStepTime, stepIdx++);
+        nextStepTime += stp;
+    }
+}
+
+function startMusic() {
+    if (musicPlaying) return;
+    try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        waveData = new Uint8Array(analyser.frequencyBinCount);
+        analyser.connect(audioCtx.destination);
+    } catch(e) { return; }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    musicPlaying = true;
+    stepIdx = 0;
+    nextStepTime = audioCtx.currentTime + 0.05;
+    schedTimer = setInterval(runScheduler, SCHED_MS);
+    document.getElementById('music-now').innerText = '▶ ' + TRACKS[currentTrackIdx].name + ' ♫';
+}
+
+function stopMusic() {
+    if (!musicPlaying) return;
+    clearInterval(schedTimer);
+    schedTimer = null;
+    musicPlaying = false;
+    if (audioCtx) audioCtx.suspend();
+    document.getElementById('music-now').innerText = '';
+}
+
+// Cycle to next track — press M in-game
+function nextTrack() {
+    if (!musicPlaying) return;
+    currentTrackIdx = (currentTrackIdx + 1) % TRACKS.length;
+    stepIdx = 0;
+    nextStepTime = audioCtx.currentTime + 0.05;
+    document.getElementById('music-now').innerText = '▶ ' + TRACKS[currentTrackIdx].name + ' ♫';
+}
+
+function updateNowPlaying() {}
+
+// Music starts only when countdown finishes (see startSolo / startTwoPlayer)
+
+// ═══════════════════════════════════════════════════════
+//  WEBRTC
+// ═══════════════════════════════════════════════════════
+const rtcConfig = {
+    iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: ['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+    ],
+    iceCandidatePoolSize: 10, bundlePolicy: 'max-bundle', iceTransportPolicy: 'all'
+};
+let pc = new RTCPeerConnection(rtcConfig), dc = null;
+let netEnemy = null;
+const keys = {};
+
+function setStatus(msg, col) { const el = document.getElementById('status'); el.innerText = msg; el.style.color = col || '#ff0'; }
+function log(m) { document.getElementById('log').innerText = "Log: " + m; }
+
+function updateRelayBadge() {
+    const badge = document.getElementById('relay-badge');
+    if (!pc) return;
+    pc.getStats().then(stats => {
+        stats.forEach(r => {
+            if (r.type === 'candidate-pair' && r.state === 'succeeded') {
+                const isRelay = r.remoteCandidateId && [...stats.values()].some(x => x.id === r.remoteCandidateId && x.candidateType === 'relay');
+                badge.textContent = isRelay ? 'PATH: RELAY (TURN)' : 'PATH: DIRECT (P2P)';
+                badge.className = isRelay ? 'relay' : 'direct';
+            }
+        });
+    }).catch(() => {});
+}
+
+pc.onconnectionstatechange = () => {
+    const s = pc.connectionState; log("State: " + s);
+    if (s === "connected") { setStatus("CONNECTED!", "#0f0"); updateRelayBadge(); setTimeout(() => document.getElementById('ui').style.display='none', 1000); }
+    if (s === "failed") { setStatus("RETRYING...", "#ff0"); pc.restartIce(); }
+};
+
+function setupDC() {
+    dc.onopen = () => { log("DC Open"); setStatus("TUNNEL READY", "#0f0"); };
+    dc.onmessage = e => { netEnemy = JSON.parse(e.data); };
+}
+
+function copyToClipboard(id) { const t = document.getElementById(id); t.select(); document.execCommand('copy'); setStatus("COPIED!", "#0ff"); }
+
+function waitForICE(onReady) {
+    let iceTimeout, shown = false;
+    function show() { if (shown) return; shown = true; clearTimeout(iceTimeout); if (pc.localDescription) onReady(pc.localDescription); }
+    pc.onicecandidate = e => { clearTimeout(iceTimeout); if (!e.candidate) show(); else iceTimeout = setTimeout(show, 3000); };
+    iceTimeout = setTimeout(show, 8000);
+}
+
+async function startHost() {
+    document.getElementById('menu').style.display = 'none';
+    document.getElementById('host-ui').style.display = 'block';
+    setStatus("GATHERING...");
+    dc = pc.createDataChannel("game", { negotiated: true, id: 0 }); setupDC();
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    waitForICE(desc => { document.getElementById('h-inv').value = btoa(JSON.stringify(desc)); setStatus("INVITE READY", "#0f0"); });
+    soloMode();
+}
+
+async function connectHost() {
+    const val = document.getElementById('h-ans').value.trim(); if (!val) return;
+    try { await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(atob(val)))); setStatus("HANDSHAKING...", "#0ff"); } catch(e) { setStatus("CODE ERROR", "#f44"); }
+}
+
+function startJoin() { document.getElementById('menu').style.display = 'none'; document.getElementById('join-ui').style.display = 'block'; }
+
+async function processInvite() {
+    const val = document.getElementById('j-inv').value.trim(); if (!val) return;
+    try {
+        dc = pc.createDataChannel("game", { negotiated: true, id: 0 }); setupDC();
+        await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(atob(val))));
+        const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+        waitForICE(desc => { document.getElementById('j-ans').value = btoa(JSON.stringify(desc)); document.getElementById('j-res-area').style.display = 'block'; setStatus("RESPONSE READY", "#0f0"); });
+    } catch(e) { setStatus("INVALID INVITE", "#f44"); }
+}
+
+setInterval(() => {
+    if (dc && dc.readyState === "open") dc.send(JSON.stringify({ x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, roll: me.roll, vel: me.vel }));
+}, 50);
+
+function soloMode() { startSolo(); }
+
+function startSolo() {
+    document.getElementById('ui').style.display = 'none';
+    gameMode = 'fight'; gamePhase = 'countdown'; splitScreen = false;
+    showCrosshair = false; health = 100; score = 0; kills = 0; ammo = MAX_AMMO;
+    p1Dead = false; p2Dead = false; deathTimer = -1;
+    aiPlanes.length = 0;
+    generateStructures();
+    updateAmmoPips(); updateHealthBar(); updateKillCounter();
+    document.getElementById('kill-counter').style.display = 'none';
+    document.getElementById('h-score').innerText = 'SCORE: 0';
+
+    // Countdown
+    const cdEl = document.getElementById('countdown-overlay');
+    const cdNum = document.getElementById('countdown-number');
+    cdEl.style.display = 'flex';
+    countdownVal = 5; cdNum.textContent = '5';
+    let tick = setInterval(() => {
+        countdownVal--;
+        if (countdownVal > 0) { cdNum.textContent = countdownVal; }
+        else {
+            clearInterval(tick);
+            cdEl.style.display = 'none';
+            gamePhase = 'solo';
+            showCrosshair = true;
+            spawnEnemyWave(MAX_ENEMIES);
+            startMusic();
+        }
+    }, 1000);
+}
+
+function startTwoPlayer() {
+    document.getElementById('ui').style.display = 'none';
+    gameMode = 'fight'; gamePhase = 'countdown'; splitScreen = true;
+    showCrosshair = false; health = 100; score = 0; kills = 0; p2Kills = 0; ammo = MAX_AMMO;
+    p1Dead = false; p2Dead = false; deathTimer = -1;
+    p2Health = 100; p2Ammo = MAX_AMMO; p2Reloading = false;
+    generateStructures();
+    updateAmmoPips(); updateHealthBar(); updateKillCounter();
+    document.getElementById('kill-counter').style.display = 'block';
+    document.getElementById('h-score').innerText = 'SCORE: 0';
+    // Place P1 and P2 back-to-back, facing outward
+    me.x = -400; me.y = 400; me.z = 0; me.yaw = -Math.PI/2; me.pitch = 0; me.roll = 0; me.vel = 0;
+    p2.x =  400; p2.y = 400; p2.z = 0; p2.yaw =  Math.PI/2; p2.pitch = 0; p2.roll = 0; p2.vel = 0;
+    spawnEnemyWave(5);
+
+    const cdEl = document.getElementById('countdown-overlay');
+    const cdNum = document.getElementById('countdown-number');
+    cdEl.style.display = 'flex';
+    countdownVal = 5; cdNum.textContent = '5';
+    let tick = setInterval(() => {
+        countdownVal--;
+        if (countdownVal > 0) { cdNum.textContent = countdownVal; }
+        else {
+            clearInterval(tick);
+            cdEl.style.display = 'none';
+            gamePhase = 'twoplayer';
+            showCrosshair = true;
+            startMusic();
+        }
+    }, 1000);
+}
+
+function openSettings() {
+    // placeholder — Settings panel TODO
+    alert('Settings — coming soon!');
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════════
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const PLANE_HEIGHT = 80;
+const WORLD_HALF = 80000;
+const CEILING_HEIGHT = 5000;
+
+// Player is FAST
+let me = { x: 0, y: 400, z: 0, yaw: 0, pitch: 0, roll: 0, vel: 0 };
+let health = 100;
+let score = 0;
+let kills = 0;
+let p2Kills = 0;
+let gameMode = 'menu';
+let gamePhase = 'menu';   // 'menu'|'countdown'|'solo'|'twoplayer'
+let p1Dead = false, p2Dead = false, deathTimer = -1;
+let countdownVal = 5;
+let showCrosshair = false;
+let splitScreen = false;
+// P2 player state (two-player mode)
+let p2 = { x: 600, y: 400, z: 0, yaw: Math.PI, pitch: 0, roll: 0, vel: 0 };
+let p2Health = 100, p2Ammo = 30, p2Reloading = false, p2LastShot = 0;
+const p2Bullets = [];
+// Viewport overrides used by project() for split-screen rendering
+let _vpCam = null, _vpCX = null;
+// Radar camera override — which player is the radar centred on
+let _radarCam = null;
+
+const muzzleFlashes = [];
+const hitFlashes = [];
+const aiPlanes = [];
+const enemyBullets = [];
+const playerBullets = [];   // {x,y,z, vx,vy,vz, age, maxAge}
+const explosions = [];
+
+let spawnTimer = 0;
+const SPAWN_INTERVAL = 7.0;
+const MAX_ENEMIES = 6;
+const BULLET_SPEED = 5500;
+
+const MAX_AMMO = 30;
+let ammo = MAX_AMMO;
+let reloading = false;
+let lastShot = 0;
+const SHOOT_COOLDOWN = 80; // faster fire rate
+let count=0;
+function increment() {
+    count++;document.getElementById('counter').innerHTML=count
+}
+function openLightbox(src) {
+    let lb=document.getElementById('lightbox');
+    lb.style.display='block';
+    lb.innerHTML='<img src="'+src+'">'
+}
+function closeLightbox() {
+    document.getElementById('lightbox').style.display='none'
+}
+fetch('data.json').then(r=>r.json()).then(data=> {
+    if(document.getElementById('dynamicText')) {
+        document.getElementById('dynamicText').innerHTML=data.author;
+    }
+});
+// Hitbox SCALE (matches getVertices SCALE=110)
+const HITBOX_S = 110;
+
+// Per-frame player movement delta (captured each update, used by bullet movement)
+let pFrameDx = 0, pFrameDy = 0, pFrameDz = 0;
+
+const ammoBar = document.getElementById('ammo-bar');
+for (let i = 0; i < MAX_AMMO; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'ammo-pip';
+    pip.id = 'pip-' + i;
+    ammoBar.appendChild(pip);
+}
+
+function updateAmmoPips() {
+    for (let i = 0; i < MAX_AMMO; i++) {
+        document.getElementById('pip-' + i).className = 'ammo-pip' + (i < ammo ? '' : ' empty');
+    }
+}
+
+function showKillFeed(msg) {
+    const kf = document.getElementById('kill-feed');
+    kf.innerText = msg; kf.style.opacity = '1';
+    setTimeout(() => kf.style.opacity = '0', 2000);
+}
+
+function updateHealthBar() {
+    document.getElementById('health-fill').style.width = Math.max(0, health) + '%';
+    document.getElementById('health-fill').style.background = health > 50 ? '#0f0' : health > 25 ? '#ff0' : '#f44';
+}
+
+function updateKillCounter() {
+    document.getElementById('kill-counter').innerText = '☠ KILLS: ' + kills;
+}
+
+// ═══════════════════════════════════════════════════════
+//  3D PROJECTION
+// ═══════════════════════════════════════════════════════
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.onresize = resize; resize();
+
+function project(px, py, pz) {
+    const cam = _vpCam || me;
+    const cx  = _vpCX  !== null ? _vpCX : canvas.width / 2;
+    let dx = px - cam.x, dy = py - cam.y, dz = pz - cam.z;
+    let cosY = Math.cos(-cam.yaw), sinY = Math.sin(-cam.yaw);
+    let x1 = dx * cosY - dz * sinY, z1 = dx * sinY + dz * cosY;
+    let cosP = Math.cos(-cam.pitch), sinP = Math.sin(-cam.pitch);
+    let y2 = dy * cosP - z1 * sinP, z2 = dy * sinP + z1 * cosP;
+    let cosR = Math.cos(-cam.roll), sinR = Math.sin(-cam.roll);
+    let x3 = x1 * cosR - y2 * sinR, y3 = x1 * sinR + y2 * cosR;
+    if (z2 < 1) return null;
+    let scale = 800 / z2;
+    return { x: cx + x3 * scale, y: canvas.height / 2 - y3 * scale, s: scale, z: z2 };
+}
+
+// ═══════════════════════════════════════════════════════
+//  ENEMY PLANE — Big Portal/Gate design matching reference image
+//  Wide flat top beam with raised roof structure + thick legs
+// ═══════════════════════════════════════════════════════
+class AIPlane {
+    constructor(x, y, z) {
+        this.x = x; this.y = y; this.z = z;
+        this.yaw = Math.random() * Math.PI * 2;
+        this.pitch = 0; this.roll = 0;
+        this.vel = 250 + Math.random() * 22.5;
+        this.hp = 5;
+        this.maxHp = 5;
+        this.shootTimer = Math.random() * 2000 + 500;
+        this.id = Math.random();
+        this.colorIdx = Math.floor(Math.random() * 3);
+        this.targetRoll = 0;
+        // AI state machine
+        this.state = 'hunt';       // 'hunt' | 'strafe' | 'dive' | 'evade'
+        this.stateTimer = 0;
+        this.strafeDir = Math.random() > 0.5 ? 1 : -1;
+        this.evadeDir = 0;
+        this.personality = Math.random(); // 0-1: affects turn rate and aggression
+    }
+
+    getForward() {
+        const cosP = Math.cos(this.pitch), sinP = Math.sin(this.pitch);
+        const cosYaw = Math.cos(-this.yaw), sinYaw = Math.sin(-this.yaw);
+        return { x: sinYaw * cosP, y: -sinP, z: cosYaw * cosP };
+    }
+
+    getRight() {
+        const cosYaw = Math.cos(-this.yaw), sinYaw = Math.sin(-this.yaw);
+        const cosR = Math.cos(this.roll), sinR = Math.sin(this.roll);
+        return { x: cosYaw * cosR, y: sinR, z: -sinYaw * cosR };
+    }
+
+    getUp() {
+        const fwd = this.getForward();
+        const rgt = this.getRight();
+        return {
+            x: rgt.y * fwd.z - rgt.z * fwd.y,
+            y: rgt.z * fwd.x - rgt.x * fwd.z,
+            z: rgt.x * fwd.y - rgt.y * fwd.x
+        };
+    }
+
+    // ═══════════════════════════════════════════════════
+    //  PORTAL GATE design — matches reference exactly:
+    //  - Very wide horizontal top beam (flat slab)
+    //  - Raised pyramid/wedge roof structure on top of beam
+    //  - Two thick square vertical legs at each end
+    //  - Small fin/skid at base of each leg
+    //  - Central control pod on roof peak
+    // ═══════════════════════════════════════════════════
+    getVertices(S) {
+        const fwd = this.getForward();
+        const rgt = this.getRight();
+        const up  = this.getUp();
+
+        const p = (rx, uy, fz) => ({
+            x: this.x + rgt.x*rx*S + up.x*uy*S + fwd.x*fz*S,
+            y: this.y + rgt.y*rx*S + up.y*uy*S + fwd.y*fz*S,
+            z: this.z + rgt.z*rx*S + up.z*uy*S + fwd.z*fz*S
+        });
+
+        // ── TOP HORIZONTAL BEAM (wide, flat slab) ─────────
+        // Very wide (±4.5 in right axis), shallow height (0.4), moderate depth (0.7)
+        const bW = 4.5, bH = 0.4, bD = 0.7;
+        const btFL = p(-bW,  bH,  bD);  // beam top front left
+        const btFR = p( bW,  bH,  bD);
+        const btBL = p(-bW,  bH, -bD);
+        const btBR = p( bW,  bH, -bD);
+        const bbFL = p(-bW, -bH,  bD);
+        const bbFR = p( bW, -bH,  bD);
+        const bbBL = p(-bW, -bH, -bD);
+        const bbBR = p( bW, -bH, -bD);
+
+        // ── ROOF STRUCTURE (raised sloped pyramid on top of beam) ──
+        // Flat ridge runs front-to-back at centre, slopes down to beam edges
+        // Ridge peak at top, slopes outward to beam top corners
+        const ridgeH = 1.4;  // height of ridge above beam top
+        const ridgeFwd = 0.6; // half-depth of ridge
+
+        // Ridge peak (top front/back)
+        const rfPk  = p( 0, bH + ridgeH,  ridgeFwd);
+        const rbPk  = p( 0, bH + ridgeH, -ridgeFwd);
+        // Roof slopes down to beam ends (left and right)
+        const rLF   = p(-bW, bH, bD+0.05);  // left front foot of roof = beam corner
+        const rRF   = p( bW, bH, bD+0.05);
+        const rLB   = p(-bW, bH, -bD-0.05);
+        const rRB   = p( bW, bH, -bD-0.05);
+        // Roof also has slight inner support ribs
+        const ribLF = p(-bW*0.35, bH + ridgeH*0.55,  ridgeFwd*0.8);
+        const ribRF = p( bW*0.35, bH + ridgeH*0.55,  ridgeFwd*0.8);
+        const ribLB = p(-bW*0.35, bH + ridgeH*0.55, -ridgeFwd*0.8);
+        const ribRB = p( bW*0.35, bH + ridgeH*0.55, -ridgeFwd*0.8);
+
+        // ── CENTRAL COMMAND POD (box on roof peak) ──────
+        const cpW = 0.55, cpH = 0.55, cpD = 0.55;
+        const cpTFL = p(-cpW, bH + ridgeH + cpH,  cpD);
+        const cpTFR = p( cpW, bH + ridgeH + cpH,  cpD);
+        const cpTBL = p(-cpW, bH + ridgeH + cpH, -cpD);
+        const cpTBR = p( cpW, bH + ridgeH + cpH, -cpD);
+        const cpBFL = p(-cpW, bH + ridgeH,  cpD);
+        const cpBFR = p( cpW, bH + ridgeH,  cpD);
+        const cpBBL = p(-cpW, bH + ridgeH, -cpD);
+        const cpBBR = p( cpW, bH + ridgeH, -cpD);
+
+        // ── LEFT LEG (thick square pillar) ──────────────
+        const lW = 0.55, lD = 0.55;
+        const legTop = bH;      // connects to underside of beam (approx)
+        const legBot = -3.8;    // tall leg
+
+        const llTFL = p(-bW - lW, legTop,  lD);
+        const llTFR = p(-bW + lW, legTop,  lD);
+        const llTBL = p(-bW - lW, legTop, -lD);
+        const llTBR = p(-bW + lW, legTop, -lD);
+        const llBFL = p(-bW - lW, legBot,  lD);
+        const llBFR = p(-bW + lW, legBot,  lD);
+        const llBBL = p(-bW - lW, legBot, -lD);
+        const llBBR = p(-bW + lW, legBot, -lD);
+
+        // ── RIGHT LEG ────────────────────────────────────
+        const rlTFL = p( bW - lW, legTop,  lD);
+        const rlTFR = p( bW + lW, legTop,  lD);
+        const rlTBL = p( bW - lW, legTop, -lD);
+        const rlTBR = p( bW + lW, legTop, -lD);
+        const rlBFL = p( bW - lW, legBot,  lD);
+        const rlBFR = p( bW + lW, legBot,  lD);
+        const rlBBL = p( bW - lW, legBot, -lD);
+        const rlBBR = p( bW + lW, legBot, -lD);
+
+        // ── BASE SKIDS / FOOT PADS at bottom of legs ────
+        const skW = 1.0, skH = 0.18, skD = 0.85;
+        // Left foot
+        const lfFL = p(-bW - skW, legBot,      skD);
+        const lfFR = p(-bW + skW, legBot,      skD);
+        const lfBL = p(-bW - skW, legBot,     -skD);
+        const lfBR = p(-bW + skW, legBot,     -skD);
+        const lfTFL= p(-bW - skW, legBot+skH,  skD);
+        const lfTFR= p(-bW + skW, legBot+skH,  skD);
+        const lfTBL= p(-bW - skW, legBot+skH, -skD);
+        const lfTBR= p(-bW + skW, legBot+skH, -skD);
+        // Right foot
+        const rfFL = p( bW - skW, legBot,      skD);
+        const rfFR = p( bW + skW, legBot,      skD);
+        const rfBL = p( bW - skW, legBot,     -skD);
+        const rfBR = p( bW + skW, legBot,     -skD);
+        const rfTFL= p( bW - skW, legBot+skH,  skD);
+        const rfTFR= p( bW + skW, legBot+skH,  skD);
+        const rfTBL= p( bW - skW, legBot+skH, -skD);
+        const rfTBR= p( bW + skW, legBot+skH, -skD);
+
+        // ── SENSOR VISOR on command pod front face ───────
+        const vsL  = p(-cpW+0.08, bH+ridgeH+cpH-0.12,  cpD+0.02);
+        const vsR  = p( cpW-0.08, bH+ridgeH+cpH-0.12,  cpD+0.02);
+        const vsLb = p(-cpW+0.08, bH+ridgeH+0.10,      cpD+0.02);
+        const vsRb = p( cpW-0.08, bH+ridgeH+0.10,      cpD+0.02);
+
+        // ── FORWARD GUNS mounted on beam underside ───────
+        const gunOff = 1.2;
+        const gunFL = p(-gunOff, -bH,  bD+0.5);
+        const gunFR = p( gunOff, -bH,  bD+0.5);
+        const gunBL = p(-gunOff, -bH,  bD);
+        const gunBR = p( gunOff, -bH,  bD);
+
+        // ── EXHAUST GLOWS at back of legs ─────────────────
+        const exLL = p(-bW-lW, legBot+0.9, -lD);
+        const exLR = p(-bW+lW, legBot+0.9, -lD);
+        const exRL = p( bW-lW, legBot+0.9, -lD);
+        const exRR = p( bW+lW, legBot+0.9, -lD);
+
+        return {
+            btFL, btFR, btBL, btBR, bbFL, bbFR, bbBL, bbBR,
+            rfPk, rbPk, rLF, rRF, rLB, rRB,
+            ribLF, ribRF, ribLB, ribRB,
+            cpTFL, cpTFR, cpTBL, cpTBR, cpBFL, cpBFR, cpBBL, cpBBR,
+            llTFL, llTFR, llTBL, llTBR, llBFL, llBFR, llBBL, llBBR,
+            rlTFL, rlTFR, rlTBL, rlTBR, rlBFL, rlBFR, rlBBL, rlBBR,
+            lfFL, lfFR, lfBL, lfBR, lfTFL, lfTFR, lfTBL, lfTBR,
+            rfFL, rfFR, rfBL, rfBR, rfTFL, rfTFR, rfTBL, rfTBR,
+            vsL, vsR, vsLb, vsRb,
+            gunFL, gunFR, gunBL, gunBR,
+            exLL, exLR, exRL, exRR
+        };
+    }
+
+    update(dt) {
+        const tx = me.x - this.x, ty = me.y - this.y, tz = me.z - this.z;
+        const dist = Math.sqrt(tx*tx + ty*ty + tz*tz);
+        const flatDist = Math.sqrt(tx*tx + tz*tz);
+
+        // ── STATE TRANSITIONS ──────────────────────────────────────────
+        this.stateTimer -= dt;
+
+        if (dist > 4000) {
+            this.state = 'hunt';
+        } else if (this.state === 'hunt' && dist < 2400) {
+            this.state = 'strafe';
+            this.stateTimer = 2.5 + Math.random() * 2.5;
+        } else if (this.state === 'strafe') {
+            if (this.stateTimer <= 0) {
+                const roll = Math.random();
+                if (roll < 0.35) {
+                    // Commit to a dive attack run
+                    this.state = 'dive';
+                    this.stateTimer = 1.8 + Math.random() * 1.0;
+                } else if (roll < 0.6) {
+                    // Reverse orbit direction to keep player guessing
+                    this.strafeDir *= -1;
+                    this.stateTimer = 2.0 + Math.random() * 2.0;
+                } else {
+                    this.stateTimer = 1.5 + Math.random() * 2.0;
+                }
+            }
+        } else if (this.state === 'dive') {
+            if (dist < 380 || this.stateTimer <= 0) {
+                this.state = dist > 2400 ? 'hunt' : 'strafe';
+                this.stateTimer = 2.0 + Math.random() * 2.0;
+            }
+        }
+
+        // ── DESIRED HEADING PER STATE ───────────────────────────────────
+        let desiredYaw, desiredPitch, targetVel;
+
+        if (this.state === 'strafe') {
+            // Orbit player at ~1200 units. Correction pulls inward when too far, outward when too close.
+            const toPlayerYaw = Math.atan2(-tx, tz);
+            const correction = Math.max(-0.8, Math.min(1.0, (dist - 1200) * 0.001));
+            desiredYaw = toPlayerYaw + this.strafeDir * (Math.PI * 0.5 - correction);
+            desiredPitch = -Math.atan2(ty, flatDist) * 0.8;
+            targetVel = 95 + this.personality * 12.75;
+
+        } else if (this.state === 'dive') {
+            // Lead the target: frames until bullet arrives = dist / (BULLET_SPEED/60)
+            const lx = me.x + pFrameDx * (dist / 92) - this.x;
+            const ly = me.y + pFrameDy * (dist / 92) - this.y;
+            const lz = me.z + pFrameDz * (dist / 92) - this.z;
+            desiredYaw = Math.atan2(-lx, lz);
+            desiredPitch = -Math.atan2(ly, Math.sqrt(lx*lx + lz*lz));
+            targetVel = 100;
+
+        } else { // hunt
+            desiredYaw = Math.atan2(-tx, tz);
+            desiredPitch = -Math.atan2(ty, flatDist);
+            targetVel = 130;
+        }
+
+        // ── APPLY ROTATION ─────────────────────────────────────────────
+        let yawDiff = desiredYaw - this.yaw;
+        while (yawDiff > Math.PI) yawDiff -= Math.PI*2;
+        while (yawDiff < -Math.PI) yawDiff += Math.PI*2;
+
+        const turnRate = 0.32 + this.personality * 0.06;
+        this.targetRoll = Math.max(-0.9, Math.min(0.9, -yawDiff * 2.5));
+        this.roll += (this.targetRoll - this.roll) * 0.11;
+        this.yaw += yawDiff * turnRate + this.roll * 0.024;
+        this.pitch += (desiredPitch - this.pitch) * 0.07;
+        this.pitch = Math.max(-0.7, Math.min(0.7, this.pitch));
+
+        this.vel += (targetVel - this.vel) * 0.05;
+
+        const fwd = this.getForward();
+        this.x += fwd.x * this.vel;
+        this.y += fwd.y * this.vel;
+        this.z += fwd.z * this.vel;
+
+        if (this.y < PLANE_HEIGHT + 50) { this.y = PLANE_HEIGHT + 50; this.pitch = Math.max(0, this.pitch); }
+        if (this.y > CEILING_HEIGHT - 50) { this.y = CEILING_HEIGHT - 50; this.pitch = Math.min(0, this.pitch); }
+        if (this.x > WORLD_HALF)  this.x = WORLD_HALF;
+        if (this.x < -WORLD_HALF) this.x = -WORLD_HALF;
+        if (this.z > WORLD_HALF)  this.z = WORLD_HALF;
+        if (this.z < -WORLD_HALF) this.z = -WORLD_HALF;
+
+        // ── SHOOTING ───────────────────────────────────────────────────
+        this.shootTimer -= dt * 1000;
+        const shootRange  = 5000;
+        const shootDelay  = this.state === 'dive'   ? 80  + Math.random() * 80
+                          : this.state === 'strafe' ? 120 + Math.random() * 140
+                          :                           160 + Math.random() * 180;
+        const shotCount   = this.state === 'dive'   ? 4 : 3;
+        const spread      = this.state === 'dive'   ? 0.01  : 0.02;
+
+        if (this.shootTimer <= 0 && dist < shootRange) {
+            this.shootTimer = shootDelay;
+            // Lead prediction for all shots: frames until bullet arrives = dist / (900/60)
+            const lx = me.x + pFrameDx * (dist / 15) - this.x;
+            const ly = me.y + pFrameDy * (dist / 15) - this.y;
+            const lz = me.z + pFrameDz * (dist / 15) - this.z;
+            const lLen = Math.sqrt(lx*lx + ly*ly + lz*lz);
+            for (let b = 0; b < shotCount; b++) {
+                enemyBullets.push({
+                    x: this.x, y: this.y, z: this.z,
+                    dx: (lx/lLen) + (Math.random()-0.5)*spread,
+                    dy: (ly/lLen) + (Math.random()-0.5)*spread,
+                    dz: (lz/lLen) + (Math.random()-0.5)*spread,
+                    trail: [],
+                    speed: 900,
+                    age: 0
+                });
+            }
+        }
+    }
+
+    draw() {
+        const cp = project(this.x, this.y, this.z);
+        if (!cp) return;
+        const dist = cp.z;
+        const trueDist = Math.sqrt((this.x-me.x)**2 + (this.y-me.y)**2 + (this.z-me.z)**2);
+        if (trueDist > 20000) return;
+        const fadeAlpha = Math.max(0, Math.min(1, 1 - (trueDist - 5000) / 11000));
+        if (fadeAlpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = fadeAlpha;
+
+        // Neon color variants — cyan, green, magenta
+        const neonColors = ['#00ffff', '#00ff88', '#ff00cc'];
+        const darkFills  = ['rgba(0,50,70,0.88)', 'rgba(0,55,35,0.88)', 'rgba(55,0,55,0.88)'];
+        const glowColors = ['rgba(0,255,255,', 'rgba(0,255,136,', 'rgba(255,0,204,'];
+        const neon     = neonColors[this.colorIdx];
+        const darkFill = darkFills[this.colorIdx];
+        const glowC    = glowColors[this.colorIdx];
+
+        // Bigger scale — these are large craft
+        const SCALE = 110;
+        const verts = this.getVertices(SCALE);
+        const pv = {};
+        for (const [k, v] of Object.entries(verts)) pv[k] = project(v.x, v.y, v.z);
+
+        const glowLW = Math.max(1.5, Math.min(4, 3000 / dist));
+
+        // Draw a polygon face with dark fill + neon glow outline
+        const boxFace = (keys) => {
+            const pp = keys.map(k => pv[k]).filter(Boolean);
+            if (pp.length < keys.length) return;
+            // Dark fill
+            ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
+            for (let i=1;i<pp.length;i++) ctx.lineTo(pp[i].x, pp[i].y);
+            ctx.closePath(); ctx.fillStyle = darkFill; ctx.fill();
+            // Soft outer glow
+            ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
+            for (let i=1;i<pp.length;i++) ctx.lineTo(pp[i].x, pp[i].y);
+            ctx.closePath(); ctx.strokeStyle = glowC+'0.25)'; ctx.lineWidth = glowLW*4; ctx.stroke();
+            // Sharp neon edge
+            ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
+            for (let i=1;i<pp.length;i++) ctx.lineTo(pp[i].x, pp[i].y);
+            ctx.closePath(); ctx.strokeStyle = neon; ctx.lineWidth = glowLW; ctx.stroke();
+        };
+
+        const line = (a, b, col, lw) => {
+            const pa = pv[a], pb = pv[b]; if (!pa || !pb) return;
+            ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
+            ctx.strokeStyle = col; ctx.lineWidth = lw || glowLW; ctx.stroke();
+        };
+
+        const poly = (keys, fill, stroke, lw) => {
+            const pp = keys.map(k => pv[k]).filter(Boolean);
+            if (pp.length < keys.length) return;
+            ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
+            for (let i=1;i<pp.length;i++) ctx.lineTo(pp[i].x, pp[i].y);
+            ctx.closePath();
+            if (fill)   { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw||glowLW; ctx.stroke(); }
+        };
+
+        // ── BACK FACES (dimmer) ──
+        ctx.globalAlpha = 0.4;
+        boxFace(['btBL','btBR','bbBR','bbBL']); // beam back face
+        boxFace(['llTBL','llTBR','llBBR','llBBL']); // left leg back
+        boxFace(['rlTBL','rlTBR','rlBBR','rlBBL']); // right leg back
+        ctx.globalAlpha = 1;
+
+        // ── LEFT LEG ──
+        boxFace(['llTFL','llTBL','llBBL','llBFL']); // left outer
+        boxFace(['llTFR','llBFR','llBBR','llTBR']); // inner
+        boxFace(['llTFL','llTFR','llBFR','llBFL']); // front
+        boxFace(['llBFL','llBFR','llBBR','llBBL']); // bottom cap
+
+        // ── RIGHT LEG ──
+        boxFace(['rlTFR','rlTBR','rlBBR','rlBFR']); // right outer
+        boxFace(['rlTFL','rlBFL','rlBBL','rlTBL']); // inner
+        boxFace(['rlTFL','rlTFR','rlBFR','rlBFL']); // front
+        boxFace(['rlBFL','rlBFR','rlBBR','rlBBL']); // bottom cap
+
+        // ── FOOT SKIDS ──
+        boxFace(['lfTFL','lfTFR','lfTBR','lfTBL']); // left skid top
+        boxFace(['lfFL', 'lfFR', 'lfTFR','lfTFL']); // front
+        boxFace(['lfBL', 'lfTBL','lfTBR','lfBR' ]); // back
+        boxFace(['rfTFL','rfTFR','rfTBR','rfTBL']); // right skid top
+        boxFace(['rfFL', 'rfFR', 'rfTFR','rfTFL']); // front
+        boxFace(['rfBL', 'rfTBL','rfTBR','rfBR' ]); // back
+
+        // ── TOP BEAM ──
+        boxFace(['bbFL','bbFR','bbBR','bbBL']); // bottom face
+        boxFace(['btFL','bbFL','bbBL','btBL']); // left end cap
+        boxFace(['btFR','btBR','bbBR','bbFR']); // right end cap
+        boxFace(['btFL','btFR','bbFR','bbFL']); // front face
+        boxFace(['btFL','btBL','btBR','btFR']); // top face (mostly hidden by roof)
+
+        // ── ROOF STRUCTURE ──
+        // Left slope (peak to left edge)
+        poly(['rfPk','rbPk','rLB','rLF'], darkFill, neon, glowLW);
+        // Right slope
+        poly(['rfPk','rRF','rRB','rbPk'], darkFill, neon, glowLW);
+        // Front gable face (triangle)
+        poly(['rfPk','rLF','rRF'], darkFill, neon, glowLW);
+        // Back gable face
+        poly(['rbPk','rRB','rLB'], darkFill, neon, glowLW);
+        // Ridge line highlight
+        line('rfPk', 'rbPk', '#ffffff', glowLW*0.9);
+        // Inner ribs
+        line('rfPk', 'ribLF', glowC+'0.5)', glowLW*0.8);
+        line('rfPk', 'ribRF', glowC+'0.5)', glowLW*0.8);
+        line('rbPk', 'ribLB', glowC+'0.5)', glowLW*0.8);
+        line('rbPk', 'ribRB', glowC+'0.5)', glowLW*0.8);
+
+        // ── COMMAND POD on roof ──
+        boxFace(['cpBFL','cpBBL','cpBBR','cpBFR']); // bottom
+        boxFace(['cpTBL','cpTBR','cpBBR','cpBBL']); // back
+        boxFace(['cpTFL','cpBFL','cpBBL','cpTBL']); // left
+        boxFace(['cpTFR','cpTBR','cpBBR','cpBFR']); // right
+        boxFace(['cpTFL','cpTFR','cpBFR','cpBFL']); // front
+        boxFace(['cpTFL','cpTBL','cpTBR','cpTFR']); // top
+
+        // ── SENSOR VISOR on pod front ──
+        poly(['vsL','vsR','vsRb','vsLb'], glowC+'0.65)', glowC+'0.9)', glowLW*2.5);
+        poly(['vsL','vsR','vsRb','vsLb'], glowC+'0.35)', null);
+        line('vsL','vsR','#ffffff', glowLW*0.9);
+
+        // ── GUN PODS under beam ──
+        if (pv['gunFL'] && pv['gunBL']) {
+            ctx.beginPath(); ctx.moveTo(pv['gunFL'].x, pv['gunFL'].y); ctx.lineTo(pv['gunBL'].x, pv['gunBL'].y);
+            ctx.strokeStyle = neon; ctx.lineWidth = glowLW*2.5; ctx.stroke();
+        }
+        if (pv['gunFR'] && pv['gunBR']) {
+            ctx.beginPath(); ctx.moveTo(pv['gunFR'].x, pv['gunFR'].y); ctx.lineTo(pv['gunBR'].x, pv['gunBR'].y);
+            ctx.strokeStyle = neon; ctx.lineWidth = glowLW*2.5; ctx.stroke();
+        }
+
+        // ── KEY HIGHLIGHT EDGES ──
+        line('btFL','btFR','#ffffff', glowLW*0.7); // beam top front edge
+        line('llTFL','llBFL','#ffffff', glowLW*0.6); // left leg front outer
+        line('rlTFR','rlBFR','#ffffff', glowLW*0.6); // right leg front outer
+
+        // ── EXHAUST GLOW at back of legs ──
+        for (const [a,b] of [['exLL','exLR'],['exRL','exRR']]) {
+            if (pv[a] && pv[b]) {
+                const mx = (pv[a].x+pv[b].x)/2, my = (pv[a].y+pv[b].y)/2;
+                const gs = Math.max(5, 14*(pv[a].s||1)/600);
+                const grad = ctx.createRadialGradient(mx,my,0,mx,my,gs*2.5);
+                grad.addColorStop(0,'rgba(255,240,160,1)');
+                grad.addColorStop(0.4, glowC+'0.7)');
+                grad.addColorStop(1, glowC+'0)');
+                ctx.beginPath(); ctx.arc(mx, my, gs*2.5, 0, Math.PI*2);
+                ctx.fillStyle = grad; ctx.fill();
+            }
+        }
+
+        // ── HP BAR ──
+        if (cp) {
+            const barW = Math.max(70, 140 * cp.s / 600);
+            const barH = 8;
+            const bx = cp.x - barW/2, by = cp.y - Math.max(50, 100*cp.s/600);
+            ctx.fillStyle = '#001111'; ctx.fillRect(bx, by, barW, barH);
+            ctx.fillStyle = this.hp >= 4 ? neon : this.hp >= 2 ? '#ffcc00' : '#ff3300';
+            ctx.fillRect(bx, by, barW * (this.hp/this.maxHp), barH);
+            ctx.strokeStyle = glowC+'0.6)'; ctx.lineWidth = 2; ctx.strokeRect(bx-1, by-1, barW+2, barH+2);
+            ctx.strokeStyle = neon; ctx.lineWidth = 1; ctx.strokeRect(bx, by, barW, barH);
+            for (let h = 1; h < this.maxHp; h++) {
+                ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+                const px2 = bx + barW*(h/this.maxHp);
+                ctx.beginPath(); ctx.moveTo(px2, by); ctx.lineTo(px2, by+barH); ctx.stroke();
+            }
+            // Distance label
+            if (dist < 3000) {
+                const tr = Math.max(30, 90 * cp.s / 600);
+                ctx.strokeStyle = glowC+'0.35)'; ctx.lineWidth = 3;
+                ctx.setLineDash([8,6]);
+                ctx.beginPath(); ctx.arc(cp.x, cp.y, tr, 0, Math.PI*2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.strokeStyle = neon; ctx.lineWidth = 2;
+                [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx2,sy2]) => {
+                    ctx.beginPath();
+                    ctx.moveTo(cp.x+sx2*tr, cp.y+sy2*tr - sy2*18);
+                    ctx.lineTo(cp.x+sx2*tr, cp.y+sy2*tr);
+                    ctx.lineTo(cp.x+sx2*tr - sx2*18, cp.y+sy2*tr);
+                    ctx.stroke();
+                });
+            }
+            ctx.fillStyle = dist < 800 ? '#ff4422' : neon;
+            ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(Math.round(trueDist) + 'm', cp.x, by - 6);
+            ctx.textAlign = 'left';
+        }
+        ctx.restore();
+    }
+}
+
+function spawnOneEnemy() {
+    if (aiPlanes.length >= MAX_ENEMIES) return;
+    const angle = Math.random() * Math.PI * 2;
+    const r = 5000 + Math.random() * 8000;
+    aiPlanes.push(new AIPlane(
+        Math.max(-WORLD_HALF, Math.min(WORLD_HALF, me.x + Math.sin(angle) * r)),
+        300 + Math.random() * 600,
+        Math.max(-WORLD_HALF, Math.min(WORLD_HALF, me.z + Math.cos(angle) * r))
+    ));
+}
+
+function spawnEnemyWave(count) {
+    for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.8;
+        const r = 4000 + Math.random() * 7000;
+        aiPlanes.push(new AIPlane(
+            Math.max(-WORLD_HALF, Math.min(WORLD_HALF, me.x + Math.sin(angle) * r)),
+            300 + Math.random() * 600,
+            Math.max(-WORLD_HALF, Math.min(WORLD_HALF, me.z + Math.cos(angle) * r))
+        ));
+    }
+}
+
+function returnToMenu() {
+    stopMusic();
+    gameMode = 'menu'; gamePhase = 'menu';
+    aiPlanes.length = 0; enemyBullets.length = 0;
+    playerBullets.length = 0; p2Bullets.length = 0; explosions.length = 0;
+    p1Dead = false; p2Dead = false; deathTimer = -1;
+    health = 100; p2Health = 100; updateHealthBar();
+    me.x=0; me.y=400; me.z=0; me.yaw=0; me.pitch=0; me.roll=0; me.vel=0;
+    p2.x=600; p2.y=400; p2.z=0; p2.yaw=Math.PI; p2.pitch=0; p2.roll=0; p2.vel=0;
+    document.getElementById('ui').style.display = 'flex';
+    document.getElementById('kill-counter').style.display = 'none';
+}
+
+function startFight() { startSolo(); }
+
+// ═══════════════════════════════════════════════════════
+//  INPUT
+// ═══════════════════════════════════════════════════════
+window.onkeydown = e => {
+    keys[e.code] = true;
+    if (e.code.includes('Arrow')) e.preventDefault();
+    if (e.code === 'Space') { e.preventDefault(); if (gamePhase === 'solo') tryShoot(); }
+    if (e.code === 'KeyX' && gamePhase === 'twoplayer') { e.preventDefault(); tryShoot(); }
+    if (e.code === 'Period' && gamePhase === 'twoplayer') { e.preventDefault(); tryShootP2(); }
+};
+window.onkeyup = e => keys[e.code] = false;
+
+// ═══════════════════════════════════════════════════════
+//  HITSCAN SHOOT — instant, no bullet objects
+// ═══════════════════════════════════════════════════════
+function tryShoot() {
+    const now = Date.now();
+    if (ammo <= 0 || reloading || now - lastShot < SHOOT_COOLDOWN) return;
+    lastShot = now;
+    ammo--;
+    updateAmmoPips();
+
+    // Player axes
+    const cosP = Math.cos(me.pitch), sinP = Math.sin(me.pitch);
+    const cosYaw = Math.cos(-me.yaw), sinYaw = Math.sin(-me.yaw);
+    const fdx = sinYaw * cosP, fdy = -sinP, fdz = cosYaw * cosP;
+    const rightX = cosYaw, rightZ = -sinYaw;  // right vector (Y component ≈ 0 for level flight)
+
+    // Find enemy near crosshair for convergence distance
+    let convergeDist = 3000;  // default if no target
+    let bestDot = 0.97;       // cos(~14°) cone
+    for (const a of aiPlanes) {
+        const ex = a.x - me.x, ey = a.y - me.y, ez = a.z - me.z;
+        const eDist = Math.sqrt(ex*ex + ey*ey + ez*ez);
+        if (eDist < 80) continue;
+        const dot = (ex*fdx + ey*fdy + ez*fdz) / eDist;
+        if (dot > bestDot) { bestDot = dot; convergeDist = eDist; }
+    }
+
+    // Convergence point — where both barrels aim
+    const cpx = me.x + fdx * convergeDist;
+    const cpy = me.y + fdy * convergeDist;
+    const cpz = me.z + fdz * convergeDist;
+
+    const BARREL_OFFSET = 55;  // lateral distance from centre to each barrel
+    const BARREL_DOWN   = 8;   // barrels sit slightly below centre
+
+    for (let side = -1; side <= 1; side += 2) {
+        // World-space barrel origin
+        const bx = me.x + rightX * side * BARREL_OFFSET;
+        const by = me.y - BARREL_DOWN;
+        const bz = me.z + rightZ * side * BARREL_OFFSET;
+
+        // Direction barrel → convergence point
+        const dx = cpx - bx, dy = cpy - by, dz = cpz - bz;
+        const len = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        const nvx = dx/len, nvy = dy/len, nvz = dz/len;
+
+        muzzleFlashes.push({ x: bx, y: by, z: bz, age: 0, maxAge: 0.07 });
+        playerBullets.push({
+            x: bx + nvx * 40,
+            y: by + nvy * 40,
+            z: bz + nvz * 40,
+            vx: nvx * BULLET_SPEED,
+            vy: nvy * BULLET_SPEED,
+            vz: nvz * BULLET_SPEED,
+            age: 0, maxAge: 2.5
+        });
+    }
+
+    if (ammo === 0) {
+        reloading = true;
+        setTimeout(() => { ammo = MAX_AMMO; reloading = false; updateAmmoPips(); }, 2000);
+    }
+}
+
+function tryShootP2() {
+    const now = Date.now();
+    if (p2Ammo <= 0 || p2Reloading || now - p2LastShot < SHOOT_COOLDOWN) return;
+    p2LastShot = now; p2Ammo--;
+    const cosP = Math.cos(p2.pitch), sinP = Math.sin(p2.pitch);
+    const cosYaw = Math.cos(-p2.yaw), sinYaw = Math.sin(-p2.yaw);
+    const fdx = sinYaw * cosP, fdy = -sinP, fdz = cosYaw * cosP;
+    const rightX = cosYaw, rightZ = -sinYaw;
+    // Find enemy near P2 crosshair for convergence
+    let convergeDist = 3000, bestDot = 0.97;
+    for (const a of aiPlanes) {
+        const ex = a.x - p2.x, ey = a.y - p2.y, ez = a.z - p2.z;
+        const eDist = Math.sqrt(ex*ex + ey*ey + ez*ez);
+        if (eDist < 80) continue;
+        const dot = (ex*fdx + ey*fdy + ez*fdz) / eDist;
+        if (dot > bestDot) { bestDot = dot; convergeDist = eDist; }
+    }
+    const cpx = p2.x + fdx*convergeDist, cpy = p2.y + fdy*convergeDist, cpz = p2.z + fdz*convergeDist;
+    const BARREL_OFFSET = 55, BARREL_DOWN = 8;
+    for (let side = -1; side <= 1; side += 2) {
+        const bx = p2.x + rightX*side*BARREL_OFFSET;
+        const by = p2.y - BARREL_DOWN;
+        const bz = p2.z + rightZ*side*BARREL_OFFSET;
+        const dx = cpx-bx, dy = cpy-by, dz = cpz-bz;
+        const len = Math.sqrt(dx*dx+dy*dy+dz*dz);
+        p2Bullets.push({
+            x: bx + dx/len*40, y: by + dy/len*40, z: bz + dz/len*40,
+            vx: dx/len*BULLET_SPEED, vy: dy/len*BULLET_SPEED, vz: dz/len*BULLET_SPEED,
+            age: 0, maxAge: 1.2
+        });
+    }
+    if (p2Ammo === 0) { p2Reloading = true; setTimeout(() => { p2Ammo = MAX_AMMO; p2Reloading = false; }, 2000); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  PLAYER-PLANE HELPERS (draw + hit detection using AIPlane geometry)
+// ═══════════════════════════════════════════════════════
+// ── MODERN FIGHTER JET for player rendering ──────────────────────
+function drawFighterJet(player, neon, glowRgba, topCol, midCol, botCol, glassCol) {
+    const S = 200;
+    const cosP = Math.cos(player.pitch), sinP = Math.sin(player.pitch);
+    const cosYaw = Math.cos(-player.yaw), sinYaw = Math.sin(-player.yaw);
+    const cosR = Math.cos(player.roll), sinR = Math.sin(player.roll);
+    const fwd = { x: sinYaw*cosP, y: -sinP, z: cosYaw*cosP };
+    const rgt = { x: cosYaw*cosR, y: sinR, z: -sinYaw*cosR };
+    const up  = { x: rgt.y*fwd.z-rgt.z*fwd.y, y: rgt.z*fwd.x-rgt.x*fwd.z, z: rgt.x*fwd.y-rgt.y*fwd.x };
+    const v = (rx, uy, fz) => ({
+        x: player.x + rgt.x*rx*S + up.x*uy*S + fwd.x*fz*S,
+        y: player.y + rgt.y*rx*S + up.y*uy*S + fwd.y*fz*S,
+        z: player.z + rgt.z*rx*S + up.z*uy*S + fwd.z*fz*S
+    });
+    const pp = pt => project(pt.x, pt.y, pt.z);
+    const cp = pp(v(0,0,0)); if (!cp || cp.z > 28000) return;
+    const glw = Math.max(1.2, Math.min(5, 4500/cp.z));
+
+    const face = (pts, fill) => {
+        const ps = pts.map(pp).filter(Boolean);
+        if (ps.length < 3) return;
+        ctx.beginPath(); ctx.moveTo(ps[0].x, ps[0].y);
+        ps.slice(1).forEach(q => ctx.lineTo(q.x, q.y));
+        ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.strokeStyle = glowRgba+'0.45)'; ctx.lineWidth = glw*3.5; ctx.stroke();
+        ctx.strokeStyle = neon; ctx.lineWidth = glw*0.9; ctx.stroke();
+    };
+
+    // ── FUSELAGE ────────────────────────────────────────────
+    // Top slab — fully lit
+    face([v(-0.22,0.24,3.1), v(0.22,0.24,3.1), v(0.30,0.24,-2.7), v(-0.30,0.24,-2.7)], topCol);
+    // Left side
+    face([v(-0.22,0.24,3.1), v(-0.30,0.24,-2.7), v(-0.30,-0.16,-2.7), v(-0.22,-0.16,3.1)], midCol);
+    // Right side
+    face([v(0.22,0.24,3.1), v(0.22,-0.16,3.1), v(0.30,-0.16,-2.7), v(0.30,0.24,-2.7)], midCol);
+    // Bottom — underside shadow
+    face([v(-0.22,-0.16,3.1), v(-0.30,-0.16,-2.7), v(0.30,-0.16,-2.7), v(0.22,-0.16,3.1)], botCol);
+
+    // ── NOSE ────────────────────────────────────────────────
+    // Nose tip spike
+    face([v(0,0.12,4.5), v(-0.22,0.24,3.1), v(0.22,0.24,3.1)], topCol);
+    face([v(0,0.12,4.5), v(-0.22,-0.16,3.1), v(-0.22,0.24,3.1)], midCol);
+    face([v(0,0.12,4.5), v(0.22,0.24,3.1), v(0.22,-0.16,3.1)], midCol);
+    face([v(0,0.12,4.5), v(0.22,-0.16,3.1), v(-0.22,-0.16,3.1)], botCol);
+
+    // ── WINGS ────────────────────────────────────────────────
+    // Left wing — top face
+    face([v(-0.30,0.02,1.1), v(-2.55,-0.08,-0.1), v(-3.35,-0.14,-2.0), v(-0.30,-0.02,-0.9)], midCol);
+    // Left wing — bottom face
+    face([v(-0.30,-0.06,1.1), v(-0.30,-0.08,-0.9), v(-3.35,-0.21,-2.0), v(-2.55,-0.14,-0.1)], botCol);
+    // Left wing leading edge strip
+    face([v(-0.30,0.02,1.1), v(-2.55,-0.08,-0.1), v(-2.55,-0.14,-0.1), v(-0.30,-0.06,1.1)], topCol);
+    // Right wing — top face
+    face([v(0.30,0.02,1.1), v(0.30,-0.02,-0.9), v(3.35,-0.14,-2.0), v(2.55,-0.08,-0.1)], midCol);
+    // Right wing — bottom face
+    face([v(0.30,-0.06,1.1), v(2.55,-0.14,-0.1), v(3.35,-0.21,-2.0), v(0.30,-0.08,-0.9)], botCol);
+    // Right wing leading edge strip
+    face([v(0.30,0.02,1.1), v(0.30,-0.06,1.1), v(2.55,-0.14,-0.1), v(2.55,-0.08,-0.1)], topCol);
+
+    // ── HORIZONTAL STABILISERS ───────────────────────────────
+    face([v(-0.30,-0.04,-2.1), v(-0.30,-0.06,-2.8), v(-1.45,-0.13,-2.75), v(-1.05,-0.10,-2.1)], midCol);
+    face([v(0.30,-0.04,-2.1), v(1.05,-0.10,-2.1), v(1.45,-0.13,-2.75), v(0.30,-0.06,-2.8)], midCol);
+
+    // ── VERTICAL TAIL FINS ───────────────────────────────────
+    face([v(-0.24,-0.04,-2.0), v(-0.24,1.15,-2.50), v(-0.24,-0.04,-2.82)], topCol);
+    face([v(0.24,-0.04,-2.0), v(0.24,-0.04,-2.82), v(0.24,1.15,-2.50)], topCol);
+
+    // ── COCKPIT CANOPY ───────────────────────────────────────
+    // Front windscreen
+    face([v(-0.14,0.24,1.7), v(0.14,0.24,1.7), v(0.11,0.60,1.0), v(-0.11,0.60,1.0)], glassCol);
+    // Main canopy bubble
+    face([v(-0.11,0.60,1.0), v(0.11,0.60,1.0), v(0.09,0.42,-0.25), v(-0.09,0.42,-0.25)], glassCol);
+    // Canopy frame highlight
+    const cnF = pp(v(0,0.63,1.3)), cnR = pp(v(0,0.40,-0.2));
+    if (cnF && cnR) {
+        ctx.beginPath(); ctx.moveTo(cnF.x,cnF.y); ctx.lineTo(cnR.x,cnR.y);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = glw*2; ctx.globalAlpha = 0.55; ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+
+    // ── AIR INTAKES (under wings at fuselage join) ───────────
+    face([v(-0.22,-0.16,1.4), v(-0.55,-0.22,0.5), v(-0.55,-0.22,-0.4), v(-0.22,-0.16,-0.2)], botCol);
+    face([v(0.22,-0.16,1.4), v(0.22,-0.16,-0.2), v(0.55,-0.22,-0.4), v(0.55,-0.22,0.5)], botCol);
+
+    // ── ENGINE EXHAUST GLOWS ─────────────────────────────────
+    [v(-0.15,-0.0,-2.82), v(0.15,-0.0,-2.82)].forEach(eng => {
+        const ep = pp(eng); if (!ep) return;
+        const gs = Math.max(6, 480/cp.z);
+        const eg = ctx.createRadialGradient(ep.x,ep.y,0,ep.x,ep.y,gs*4.5);
+        eg.addColorStop(0,'rgba(255,255,220,0.98)');
+        eg.addColorStop(0.25, glowRgba+'0.9)');
+        eg.addColorStop(0.7, glowRgba+'0.35)');
+        eg.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.beginPath(); ctx.arc(ep.x,ep.y,gs*4.5,0,Math.PI*2);
+        ctx.fillStyle = eg; ctx.fill();
+    });
+}
+
+function drawPlayerPlane(player, isP2) {
+    if (isP2) {
+        // P2 — orange/red fighter
+        drawFighterJet(player,
+            '#ff8800',
+            'rgba(255,110,0,',
+            '#cc4400',   // topCol — lit surfaces
+            '#8a2d00',   // midCol — side faces
+            '#3d1100',   // botCol — underside
+            'rgba(60,20,0,0.88)'  // glassCol — cockpit
+        );
+    } else {
+        // P1 — cyan/blue fighter
+        drawFighterJet(player,
+            '#22ccff',
+            'rgba(30,160,255,',
+            '#1166cc',   // topCol — lit surfaces
+            '#0a4088',   // midCol — side faces
+            '#051e44',   // botCol — underside
+            'rgba(5,20,60,0.88)'  // glassCol — cockpit
+        );
+    }
+}
+
+// Returns true if world-point (bx,by,bz) is inside the AABB of target player
+function planeHitCheck(bx, by, bz, target) {
+    const dx2 = bx - target.x, dy2 = by - target.y, dz2 = bz - target.z;
+    if (dx2*dx2 + dy2*dy2 + dz2*dz2 > (5.6*HITBOX_S)**2) return false;
+    const proxy = Object.create(AIPlane.prototype);
+    proxy.x = target.x; proxy.y = target.y; proxy.z = target.z;
+    proxy.yaw = target.yaw; proxy.pitch = target.pitch; proxy.roll = target.roll;
+    const fwdA = proxy.getForward(), rgtA = proxy.getRight(), upA = proxy.getUp();
+    const lr = (dx2*rgtA.x + dy2*rgtA.y + dz2*rgtA.z) / HITBOX_S;
+    const uu = (dx2*upA.x  + dy2*upA.y  + dz2*upA.z ) / HITBOX_S;
+    const ff = (dx2*fwdA.x + dy2*fwdA.y + dz2*fwdA.z) / HITBOX_S;
+    return (lr>=-4.65&&lr<=4.65&&uu>=-0.55&&uu<=0.55&&ff>=-0.85&&ff<=0.85) ||
+           (lr>=-5.2&&lr<=-3.8&&uu>=-3.95&&uu<=0.55&&ff>=-0.7&&ff<=0.7)   ||
+           (lr>=3.8&&lr<=5.2&&uu>=-3.95&&uu<=0.55&&ff>=-0.7&&ff<=0.7)     ||
+           (lr>=-0.7&&lr<=0.7&&uu>=1.65&&uu<=2.5&&ff>=-0.7&&ff<=0.7)      ||
+           (lr>=-4.65&&lr<=4.65&&uu>=0.35&&uu<=1.95&&ff>=-0.85&&ff<=0.85) ||
+           (lr>=-5.65&&lr<=-3.35&&uu>=-4.0&&uu<=-3.45&&ff>=-1.0&&ff<=1.0) ||
+           (lr>=3.35&&lr<=5.65&&uu>=-4.0&&uu<=-3.45&&ff>=-1.0&&ff<=1.0);
+}
+
+// ═══════════════════════════════════════════════════════
+//  UPDATE
+// ═══════════════════════════════════════════════════════
+let lastTime = performance.now();
+
+function update() {
+    const now = performance.now();
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    // ── PLAYER CONTROLS (much faster) ──
+    if (!splitScreen) {
+        if (keys['KeyW']) me.vel = Math.min(280, me.vel + 3.5); else me.vel *= 0.97;
+        if (keys['KeyS']) me.vel = Math.max(0, me.vel - 5.0);
+        if (keys['ArrowUp'])    me.pitch += 0.045;
+        if (keys['ArrowDown'])  me.pitch -= 0.045;
+        if (keys['ArrowLeft'])  me.roll = Math.min(0.5, me.roll + 0.035);
+        else if (keys['ArrowRight']) me.roll = Math.max(-0.5, me.roll - 0.035);
+        else me.roll *= 0.86;
+    }
+    me.yaw += me.roll * 0.035;
+    const cosP = Math.cos(me.pitch), sinP = Math.sin(me.pitch);
+    const cosYaw = Math.cos(-me.yaw), sinYaw = Math.sin(-me.yaw);
+    // Capture position before movement so bullets can inherit the exact per-frame delta
+    const _prevX = me.x, _prevY = me.y, _prevZ = me.z;
+    me.x += sinYaw * cosP * me.vel; me.z += cosYaw * cosP * me.vel; me.y -= sinP * me.vel;
+    const strafe = me.roll * me.vel * 0.3;
+    me.x += cosYaw * strafe; me.z -= sinYaw * strafe;
+    if (me.y < PLANE_HEIGHT) { me.y = PLANE_HEIGHT; me.vel *= 0.5; me.pitch = Math.max(0, me.pitch); me.roll *= 0.5; }
+    if (me.y > CEILING_HEIGHT) { me.y = CEILING_HEIGHT; me.vel *= 0.5; me.pitch = Math.min(0, me.pitch); }
+    if (me.x > WORLD_HALF)  me.x = WORLD_HALF;
+    if (me.x < -WORLD_HALF) me.x = -WORLD_HALF;
+    if (me.z > WORLD_HALF)  me.z = WORLD_HALF;
+    if (me.z < -WORLD_HALF) me.z = -WORLD_HALF;
+    pFrameDx = me.x - _prevX; pFrameDy = me.y - _prevY; pFrameDz = me.z - _prevZ;
+
+    // ── P2 CONTROLS (two-player mode) ──
+    if (splitScreen && (gamePhase === 'twoplayer' || gamePhase === 'countdown')) {
+        // P1: F=fwd, R=roll-left, C=roll-right, 3=pitch-up, 4=pitch-dn, X=attack
+        if (keys['KeyF']) me.vel = Math.min(280, me.vel + 3.5); else me.vel *= 0.97;
+        if (keys['KeyR']) me.roll = Math.min(0.5, me.roll + 0.035);
+        else if (keys['KeyC']) me.roll = Math.max(-0.5, me.roll - 0.035);
+        else me.roll *= 0.86;
+        if (keys['Digit3']) me.pitch -= 0.045;   // 3 = nose up (aim up)
+        if (keys['Digit4']) me.pitch += 0.045;   // 4 = nose down (aim down)
+
+        // P2: K=fwd, <=roll-left, O=roll-right, -=pitch-up, 0=pitch-dn, >=attack
+        if (keys['KeyK']) p2.vel = Math.min(280, p2.vel + 3.5); else p2.vel *= 0.97;
+        if (keys['Comma']) p2.roll = Math.min(0.5, p2.roll + 0.035);
+        else if (keys['KeyO']) p2.roll = Math.max(-0.5, p2.roll - 0.035);
+        else p2.roll *= 0.86;
+        if (keys['Minus']) p2.pitch -= 0.045;    // - = nose up (aim up)
+        if (keys['Digit0']) p2.pitch += 0.045;   // 0 = nose down (aim down)
+        p2.yaw += p2.roll * 0.035;
+        const p2cosP = Math.cos(p2.pitch), p2sinP = Math.sin(p2.pitch);
+        const p2cosY = Math.cos(-p2.yaw), p2sinY = Math.sin(-p2.yaw);
+        p2.x += p2sinY * p2cosP * p2.vel;
+        p2.z += p2cosY * p2cosP * p2.vel;
+        p2.y -= p2sinP * p2.vel;
+        const p2strafe = p2.roll * p2.vel * 0.3;
+        p2.x += p2cosY * p2strafe; p2.z -= p2sinY * p2strafe;
+        if (p2.y < PLANE_HEIGHT) { p2.y = PLANE_HEIGHT; p2.vel *= 0.5; p2.pitch = Math.max(0, p2.pitch); p2.roll *= 0.5; }
+    }
+
+    // Update flash effects
+    for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+        muzzleFlashes[i].age += dt;
+        if (muzzleFlashes[i].age > muzzleFlashes[i].maxAge) muzzleFlashes.splice(i, 1);
+    }
+    for (let i = hitFlashes.length - 1; i >= 0; i--) {
+        hitFlashes[i].age += dt;
+        if (hitFlashes[i].age > hitFlashes[i].maxAge) hitFlashes.splice(i, 1);
+    }
+
+    // Update player bullets — add per-frame player delta so bullets never drift behind
+    for (let i = playerBullets.length - 1; i >= 0; i--) {
+        const b = playerBullets[i];
+        b.x += b.vx * dt + pFrameDx;
+        b.y += b.vy * dt + pFrameDy;
+        b.z += b.vz * dt + pFrameDz;
+        b.age += dt;
+        if (b.age > b.maxAge) { playerBullets.splice(i, 1); continue; }
+
+        // ── HIT DETECTION FIRST — before any screen culling ──────────
+        let hit = false;
+        for (let j = aiPlanes.length - 1; j >= 0; j--) {
+            const a = aiPlanes[j];
+            const dx2 = b.x - a.x, dy2 = b.y - a.y, dz2 = b.z - a.z;
+            // Bounding-sphere pre-check — generous radius
+            const boundR = 7.0 * HITBOX_S;
+            if (dx2*dx2 + dy2*dy2 + dz2*dz2 > boundR * boundR) continue;
+            // Project bullet into enemy local frame
+            const fwdA = a.getForward(), rgtA = a.getRight(), upA = a.getUp();
+            const lr = (dx2*rgtA.x + dy2*rgtA.y + dz2*rgtA.z) / HITBOX_S;
+            const uu = (dx2*upA.x  + dy2*upA.y  + dz2*upA.z ) / HITBOX_S;
+            const ff = (dx2*fwdA.x + dy2*fwdA.y + dz2*fwdA.z) / HITBOX_S;
+            // Component boxes — widened for reliable contact
+            const inBeam  = lr>=-5.2  && lr<= 5.2  && uu>=-0.9  && uu<=0.9   && ff>=-1.2  && ff<=1.2;
+            const inLLeg  = lr>=-5.8  && lr<=-3.2  && uu>=-4.5  && uu<=0.9   && ff>=-1.1  && ff<=1.1;
+            const inRLeg  = lr>= 3.2  && lr<= 5.8  && uu>=-4.5  && uu<=0.9   && ff>=-1.1  && ff<=1.1;
+            const inPod   = lr>=-1.2  && lr<= 1.2  && uu>= 1.3  && uu<=3.0   && ff>=-1.1  && ff<=1.1;
+            const inRoof  = lr>=-5.2  && lr<= 5.2  && uu>= 0.1  && uu<=2.3   && ff>=-1.2  && ff<=1.2;
+            const inLSkid = lr>=-6.2  && lr<=-2.8  && uu>=-4.6  && uu<=-3.0  && ff>=-1.4  && ff<=1.4;
+            const inRSkid = lr>= 2.8  && lr<= 6.2  && uu>=-4.6  && uu<=-3.0  && ff>=-1.4  && ff<=1.4;
+            if (!(inBeam || inLLeg || inRLeg || inPod || inRoof || inLSkid || inRSkid)) continue;
+            // Hit confirmed
+            a.hp--;
+            hitFlashes.push({ x: a.x, y: a.y, z: a.z, age: 0, maxAge: 0.12 });
+            spawnExplosion(a.x, a.y, a.z, 'small');
+            if (a.hp <= 0) {
+                spawnExplosion(a.x, a.y, a.z, 'big');
+                aiPlanes.splice(j, 1);
+                score += 150; kills++;
+                document.getElementById('h-score').innerText = 'SCORE: ' + score;
+                updateKillCounter();
+                showKillFeed('ENEMY DOWN! +150  ☠ ' + kills + ' KILLS');
+            }
+            playerBullets.splice(i, 1); hit = true; break;
+        }
+        if (hit) continue;
+        // P1 bullet hitting P2 in two-player mode
+        if (splitScreen && planeHitCheck(b.x, b.y, b.z, p2)) {
+            p2Health -= 10;
+            hitFlashes.push({ x: b.x, y: b.y, z: b.z, age: 0, maxAge: 0.15 });
+            spawnExplosion(b.x, b.y, b.z, 'small');
+            playerBullets.splice(i, 1);
+            if (p2Health <= 0 && !p2Dead) {
+                spawnExplosion(p2.x, p2.y, p2.z, 'big');
+                showKillFeed('P1 SHOT DOWN P2!');
+                p2Dead = true; p2Health = 0;
+                if (p1Dead) deathTimer = 3.0;
+            }
+            continue;
+        }
+    }
+
+    if (gameMode === 'fight') {
+        if (gamePhase === 'solo' || gamePhase === 'twoplayer') {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) { spawnTimer = SPAWN_INTERVAL; spawnOneEnemy(); }
+        }
+
+        for (let i = aiPlanes.length - 1; i >= 0; i--) aiPlanes[i].update(dt);
+
+        // Enemy bullets
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+            const b = enemyBullets[i];
+            b.trail.push({ x: b.x, y: b.y, z: b.z });
+            if (b.trail.length > 8) b.trail.shift();
+            b.x += b.dx * b.speed * dt;
+            b.y += b.dy * b.speed * dt;
+            b.z += b.dz * b.speed * dt;
+            b.age += dt;
+            // Age-out after 3.5 s and cull when behind camera or far off-screen
+            if (b.age > 3.5) { enemyBullets.splice(i, 1); continue; }
+            const ebp = project(b.x, b.y, b.z);
+            if (!ebp || ebp.x < -200 || ebp.x > canvas.width + 200 || ebp.y < -200 || ebp.y > canvas.height + 200) {
+                enemyBullets.splice(i, 1); continue;
+            }
+            const dist = Math.sqrt((b.x-me.x)**2 + (b.y-me.y)**2 + (b.z-me.z)**2);
+            if (dist < 60) {
+                health -= 10;
+                enemyBullets.splice(i, 1);
+                updateHealthBar();
+                if (health <= 0 && !p1Dead) {
+                    spawnExplosion(me.x, me.y, me.z, 'big');
+                    showKillFeed(splitScreen ? 'P1 SHOT DOWN!' : 'YOU WERE SHOT DOWN!');
+                    p1Dead = true; health = 0; updateHealthBar();
+                    if (!splitScreen) deathTimer = 3.0;
+                    else if (p2Dead) deathTimer = 3.0;
+                }
+            }
+        }
+
+        // P2 bullets
+        for (let i = p2Bullets.length - 1; i >= 0; i--) {
+            const b = p2Bullets[i];
+            b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+            b.age += dt;
+            if (b.age > b.maxAge) { p2Bullets.splice(i, 1); continue; }
+            // Hit detection
+            let hit2 = false;
+            for (let j = aiPlanes.length - 1; j >= 0; j--) {
+                const a = aiPlanes[j];
+                const dx2 = b.x-a.x, dy2 = b.y-a.y, dz2 = b.z-a.z;
+                if (dx2*dx2+dy2*dy2+dz2*dz2 > 605*605) continue;
+                const fwdA=a.getForward(),rgtA=a.getRight(),upA=a.getUp();
+                const lr=(dx2*rgtA.x+dy2*rgtA.y+dz2*rgtA.z)/HITBOX_S;
+                const uu=(dx2*upA.x+dy2*upA.y+dz2*upA.z)/HITBOX_S;
+                const ff=(dx2*fwdA.x+dy2*fwdA.y+dz2*fwdA.z)/HITBOX_S;
+                const inBeam=lr>=-4.65&&lr<=4.65&&uu>=-0.55&&uu<=0.55&&ff>=-0.85&&ff<=0.85;
+                const inLLeg=lr>=-5.2&&lr<=-3.8&&uu>=-3.95&&uu<=0.55&&ff>=-0.7&&ff<=0.7;
+                const inRLeg=lr>=3.8&&lr<=5.2&&uu>=-3.95&&uu<=0.55&&ff>=-0.7&&ff<=0.7;
+                const inPod=lr>=-0.7&&lr<=0.7&&uu>=1.65&&uu<=2.5&&ff>=-0.7&&ff<=0.7;
+                const inRoof=lr>=-4.65&&lr<=4.65&&uu>=0.35&&uu<=1.95&&ff>=-0.85&&ff<=0.85;
+                if (!(inBeam||inLLeg||inRLeg||inPod||inRoof)) continue;
+                a.hp--;
+                spawnExplosion(a.x,a.y,a.z,'small');
+                if (a.hp<=0) {
+                    spawnExplosion(a.x,a.y,a.z,'big');
+                    aiPlanes.splice(j,1); score+=150; p2Kills++;
+                    document.getElementById('h-score').innerText='SCORE: '+score;
+                    showKillFeed('ENEMY DOWN! +150  P2 ☠ '+p2Kills+' KILLS');
+                }
+                p2Bullets.splice(i,1); hit2=true; break;
+            }
+            if (hit2) continue;
+            // P2 bullet hitting P1 in two-player mode
+            if (splitScreen && planeHitCheck(b.x, b.y, b.z, me)) {
+                health -= 10;
+                hitFlashes.push({ x: b.x, y: b.y, z: b.z, age: 0, maxAge: 0.15 });
+                spawnExplosion(b.x, b.y, b.z, 'small');
+                updateHealthBar();
+                p2Bullets.splice(i, 1);
+                if (health <= 0 && !p1Dead) {
+                    spawnExplosion(me.x, me.y, me.z, 'big');
+                    showKillFeed('P2 SHOT DOWN P1!');
+                    p1Dead = true; health = 0; updateHealthBar();
+                    if (p2Dead) deathTimer = 3.0;
+                }
+                continue;
+            }
+            if (b.age > b.maxAge) p2Bullets.splice(i,1);
+        }
+
+        for (let i = explosions.length - 1; i >= 0; i--) {
+            explosions[i].life -= dt;
+            explosions[i].r += dt * (explosions[i].big ? 350 : 180);
+            if (explosions[i].life <= 0) explosions.splice(i, 1);
+        }
+    }
+
+    if (deathTimer > 0) { deathTimer -= dt; if (deathTimer <= 0) returnToMenu(); }
+
+    draw();
+    requestAnimationFrame(update);
+}
+
+function spawnExplosion(x, y, z, type) {
+    const count = type === 'big' ? 18 : 6;
+    const debris = [];
+    for (let i = 0; i < count; i++) {
+        debris.push({
+            dx: (Math.random()-0.5)*500, dy: (Math.random()-0.5)*500 + 60, dz: (Math.random()-0.5)*500,
+            life: 0.6 + Math.random() * 1.0
+        });
+    }
+    explosions.push({ x, y, z, r: 15, life: type === 'big' ? 1.5 : 0.55, big: type === 'big', debris, debrisAge: 0 });
+}
+
+// ═══════════════════════════════════════════════════════
+//  DRAW ENEMY TRACER BULLETS (visible, orange)
+// ═══════════════════════════════════════════════════════
+function drawEnemyBullet(b) {
+    const head = project(b.x, b.y, b.z);
+    const trailPts = [];
+    for (let t = b.trail.length - 1; t >= 0; t--) {
+        const tp = project(b.trail[t].x, b.trail[t].y, b.trail[t].z);
+        if (tp) trailPts.push(tp);
+        else break;
+    }
+    const headVisible = head && head.z > 0;
+    if (!headVisible && trailPts.length === 0) return;
+
+    ctx.lineCap = 'round';
+    if (trailPts.length >= 2) {
+        ctx.beginPath();
+        ctx.moveTo(headVisible ? head.x : trailPts[0].x, headVisible ? head.y : trailPts[0].y);
+        for (const tp of trailPts) ctx.lineTo(tp.x, tp.y);
+        ctx.strokeStyle = 'rgba(255,100,0,0.22)'; ctx.lineWidth = 10; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(headVisible ? head.x : trailPts[0].x, headVisible ? head.y : trailPts[0].y);
+        for (const tp of trailPts) ctx.lineTo(tp.x, tp.y);
+        ctx.strokeStyle = 'rgba(255,140,0,0.88)'; ctx.lineWidth = 5; ctx.stroke();
+    }
+    if (headVisible) {
+        const sz = Math.max(3, 650 / head.z);
+        const grad = ctx.createRadialGradient(head.x - sz*0.3, head.y - sz*0.3, sz*0.1, head.x, head.y, sz);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.3, '#ffcc66');
+        grad.addColorStop(1, '#cc4400');
+        ctx.beginPath(); ctx.arc(head.x, head.y, sz, 0, Math.PI*2);
+        ctx.fillStyle = grad; ctx.fill();
+    }
+    ctx.lineCap = 'butt';
+}
+
+// ═══════════════════════════════════════════════════════
+//  TRON STRUCTURES
+// ═══════════════════════════════════════════════════════
+const STRUCTURES = [];
+
+function generateStructures() {
+    STRUCTURES.length = 0;
+    function rng(a, b) {
+        const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+        return s - Math.floor(s);
+    }
+    const GRID = 8000;
+    const half = Math.floor(WORLD_HALF / GRID);
+    const palette = [
+        { neon: '#00ffff', dark: 'rgba(0,22,40,0.93)', glow: 'rgba(0,255,255,' },
+        { neon: '#00ccff', dark: 'rgba(0,14,38,0.93)', glow: 'rgba(0,200,255,' },
+        { neon: '#4488ff', dark: 'rgba(0,8,45,0.93)',  glow: 'rgba(68,136,255,' },
+    ];
+    for (let gi = -half; gi < half; gi++) {
+        for (let gj = -half; gj < half; gj++) {
+            if (rng(gi + 500, gj + 500) > 0.28) continue;
+            const wx = gi * GRID + GRID * 0.5;
+            const wz = gj * GRID + GRID * 0.5;
+            if (Math.abs(wx) < 12000 && Math.abs(wz) < 12000) continue;
+            const ox = (rng(gi + 50, gj) - 0.5) * GRID * 0.55;
+            const oz = (rng(gi, gj + 50) - 0.5) * GRID * 0.55;
+            const x = wx + ox, z = wz + oz;
+            const col = palette[Math.floor(rng(gi + 200, gj + 300) * 3)];
+            const type = Math.floor(rng(gi + 100, gj + 100) * 4);
+            if (type === 0) {
+                STRUCTURES.push({ type: 'monolith', x, z, col,
+                    w: 200 + rng(gi, gj+1)*250, d: 200 + rng(gi+1, gj)*250,
+                    h: 800 + rng(gi+2, gj+2)*1600 });
+            } else if (type === 1) {
+                STRUCTURES.push({ type: 'platform', x, z, col,
+                    w: 600 + rng(gi, gj+1)*800, d: 600 + rng(gi+1, gj)*800,
+                    h: 60 + rng(gi+2, gj)*80 });
+            } else if (type === 2) {
+                const shaftW = 120 + rng(gi+1, gj)*80;
+                const shaftH = 600 + rng(gi+2, gj)*1400;
+                STRUCTURES.push({ type: 'recognition', x, z, col, shaftW, shaftH,
+                    armW: 500 + rng(gi, gj+2)*600, armH: 90 + rng(gi, gj+3)*70 });
+            } else {
+                STRUCTURES.push({ type: 'pillars', x, z, col,
+                    baseH: 300 + rng(gi+1, gj)*1000,
+                    phs: [rng(gi+1,gj)*0.4+0.6, rng(gi+2,gj)*0.4+0.6,
+                          rng(gi,gj+1)*0.4+0.6,  rng(gi,gj+2)*0.4+0.6] });
+            }
+        }
+    }
+}
+
+function drawBox(sx, baseY, sz, w, h, d, col) {
+    const hw = w/2, hd = d/2;
+    const cam = _vpCam || me;
+    const v = [
+        project(sx-hw, baseY+h, sz-hd), // 0 LTN
+        project(sx+hw, baseY+h, sz-hd), // 1 RTN
+        project(sx+hw, baseY,   sz-hd), // 2 RBN
+        project(sx-hw, baseY,   sz-hd), // 3 LBN
+        project(sx-hw, baseY+h, sz+hd), // 4 LTF
+        project(sx+hw, baseY+h, sz+hd), // 5 RTF
+        project(sx+hw, baseY,   sz+hd), // 6 RBF
+        project(sx-hw, baseY,   sz+hd), // 7 LBF
+    ];
+    function face(idx) {
+        const pts = idx.map(i => v[i]).filter(Boolean);
+        if (pts.length < idx.length) return;
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = col.dark; ctx.fill();
+        ctx.strokeStyle = col.glow+'0.45)'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = col.neon; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // Painter's algorithm — far faces first, near faces last
+    if (cam.z < sz) { face([4,5,6,7]); face([0,1,2,3]); }
+    else             { face([0,1,2,3]); face([4,5,6,7]); }
+    if (cam.x > sx) { face([0,4,7,3]); face([1,5,6,2]); }
+    else             { face([1,5,6,2]); face([0,4,7,3]); }
+    face([0,1,5,4]); // top always last
+}
+
+function drawStructures() {
+    const SFADE_START = 5000, SFADE_END = 20000;
+    const cam = _vpCam || me;
+    for (const s of STRUCTURES) {
+        const dx = s.x - cam.x, dz = s.z - cam.z;
+        const dist = Math.sqrt(dx*dx + dz*dz);
+        if (dist > SFADE_END) continue;
+        const fade = Math.max(0, Math.min(1, 1 - (dist - SFADE_START) / (SFADE_END - SFADE_START)));
+        ctx.save();
+        ctx.globalAlpha = fade;
+        if (s.type === 'monolith') {
+            drawBox(s.x, 0, s.z, s.w, s.h, s.d, s.col);
+        } else if (s.type === 'platform') {
+            drawBox(s.x, 0, s.z, s.w, s.h, s.d, s.col);
+        } else if (s.type === 'recognition') {
+            drawBox(s.x, 0, s.z, s.shaftW, s.shaftH, s.shaftW, s.col);
+            drawBox(s.x, s.shaftH - s.armH, s.z, s.armW, s.armH, s.shaftW + 80, s.col);
+        } else if (s.type === 'pillars') {
+            const offsets = [[-180,-180],[180,-180],[-180,180],[180,180]];
+            for (let i = 0; i < 4; i++) {
+                drawBox(s.x + offsets[i][0], 0, s.z + offsets[i][1],
+                        80, s.baseH * s.phs[i], 80, s.col);
+            }
+        }
+        ctx.restore();
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  WORLD BORDERS (walls + ceiling matching ground grid)
+// ═══════════════════════════════════════════════════════
+function drawWorldBorders(cam) {
+    const spacing = 1200;
+    const FADE_START = 3000, FADE_END = 16000;
+    const hSize = 10;
+    const yTiles = Math.ceil(CEILING_HEIGHT / spacing) + 1;
+
+    function wallQuad(p1, p2, p3, p4, fade) {
+        if (!p1 || !p2 || !p3 || !p4) return;
+        ctx.beginPath();
+        ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
+        ctx.lineTo(p3.x,p3.y); ctx.lineTo(p4.x,p4.y);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(0,26,0,${fade * 0.95})`; ctx.fill();
+        ctx.strokeStyle = '#0f0'; ctx.lineWidth = 0.5;
+        ctx.globalAlpha = 0.28 * fade; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+
+    // North wall  z = +WORLD_HALF
+    for (let i = -hSize; i <= hSize; i++) {
+        for (let j = 0; j < yTiles; j++) {
+            const gx = (Math.floor(cam.x / spacing) + i) * spacing, gy = j * spacing;
+            const d = Math.sqrt((gx+spacing*0.5-cam.x)**2 + (gy+spacing*0.5-cam.y)**2 + (WORLD_HALF-cam.z)**2);
+            const fade = Math.max(0, Math.min(1, 1-(d-FADE_START)/(FADE_END-FADE_START)));
+            if (fade <= 0) continue;
+            wallQuad(project(gx,gy,WORLD_HALF), project(gx+spacing,gy,WORLD_HALF),
+                     project(gx+spacing,gy+spacing,WORLD_HALF), project(gx,gy+spacing,WORLD_HALF), fade);
+        }
+    }
+    // South wall  z = -WORLD_HALF
+    for (let i = -hSize; i <= hSize; i++) {
+        for (let j = 0; j < yTiles; j++) {
+            const gx = (Math.floor(cam.x / spacing) + i) * spacing, gy = j * spacing;
+            const d = Math.sqrt((gx+spacing*0.5-cam.x)**2 + (gy+spacing*0.5-cam.y)**2 + (-WORLD_HALF-cam.z)**2);
+            const fade = Math.max(0, Math.min(1, 1-(d-FADE_START)/(FADE_END-FADE_START)));
+            if (fade <= 0) continue;
+            wallQuad(project(gx,gy,-WORLD_HALF), project(gx+spacing,gy,-WORLD_HALF),
+                     project(gx+spacing,gy+spacing,-WORLD_HALF), project(gx,gy+spacing,-WORLD_HALF), fade);
+        }
+    }
+    // East wall  x = +WORLD_HALF
+    for (let i = -hSize; i <= hSize; i++) {
+        for (let j = 0; j < yTiles; j++) {
+            const gz = (Math.floor(cam.z / spacing) + i) * spacing, gy = j * spacing;
+            const d = Math.sqrt((WORLD_HALF-cam.x)**2 + (gy+spacing*0.5-cam.y)**2 + (gz+spacing*0.5-cam.z)**2);
+            const fade = Math.max(0, Math.min(1, 1-(d-FADE_START)/(FADE_END-FADE_START)));
+            if (fade <= 0) continue;
+            wallQuad(project(WORLD_HALF,gy,gz), project(WORLD_HALF,gy,gz+spacing),
+                     project(WORLD_HALF,gy+spacing,gz+spacing), project(WORLD_HALF,gy+spacing,gz), fade);
+        }
+    }
+    // West wall  x = -WORLD_HALF
+    for (let i = -hSize; i <= hSize; i++) {
+        for (let j = 0; j < yTiles; j++) {
+            const gz = (Math.floor(cam.z / spacing) + i) * spacing, gy = j * spacing;
+            const d = Math.sqrt((-WORLD_HALF-cam.x)**2 + (gy+spacing*0.5-cam.y)**2 + (gz+spacing*0.5-cam.z)**2);
+            const fade = Math.max(0, Math.min(1, 1-(d-FADE_START)/(FADE_END-FADE_START)));
+            if (fade <= 0) continue;
+            wallQuad(project(-WORLD_HALF,gy,gz), project(-WORLD_HALF,gy,gz+spacing),
+                     project(-WORLD_HALF,gy+spacing,gz+spacing), project(-WORLD_HALF,gy+spacing,gz), fade);
+        }
+    }
+    // Ceiling  y = CEILING_HEIGHT
+    for (let i = -hSize; i <= hSize; i++) {
+        for (let j = -hSize; j <= hSize; j++) {
+            const gx = (Math.floor(cam.x / spacing) + i) * spacing;
+            const gz = (Math.floor(cam.z / spacing) + j) * spacing;
+            const d = Math.sqrt((gx+spacing*0.5-cam.x)**2 + (CEILING_HEIGHT-cam.y)**2 + (gz+spacing*0.5-cam.z)**2);
+            const fade = Math.max(0, Math.min(1, 1-(d-FADE_START)/(FADE_END-FADE_START)));
+            if (fade <= 0) continue;
+            const p1=project(gx,CEILING_HEIGHT,gz), p2=project(gx+spacing,CEILING_HEIGHT,gz);
+            const p3=project(gx+spacing,CEILING_HEIGHT,gz+spacing), p4=project(gx,CEILING_HEIGHT,gz+spacing);
+            if (p1&&p2&&p3&&p4) {
+                ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
+                ctx.lineTo(p3.x,p3.y); ctx.lineTo(p4.x,p4.y); ctx.closePath();
+                ctx.fillStyle=`rgba(0,20,5,${fade*0.7})`; ctx.fill();
+                ctx.strokeStyle='#0f0'; ctx.lineWidth=0.5;
+                ctx.globalAlpha=0.18*fade; ctx.stroke(); ctx.globalAlpha=1;
+            }
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  DRAW
+// ═══════════════════════════════════════════════════════
+function draw() {
+    const W = canvas.width, H = canvas.height;
+
+    // Snapshot audio waveform once per frame for monitors
+    if (analyser && waveData) analyser.getByteTimeDomainData(waveData);
+
+    if (splitScreen && (gamePhase === 'twoplayer' || gamePhase === 'countdown')) {
+        drawSplitFrame(W, H);
+        drawCountdownOverlay(W, H);
+        return;
+    }
+
+    // Sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+    skyGrad.addColorStop(0, '#000010');
+    skyGrad.addColorStop(1, '#001a05');
+    ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H);
+
+    // Ground grid — fade squares smoothly with distance instead of snapping in
+    const spacing = 1200, size = 15;
+    const FADE_START = 3000, FADE_END = 16000;
+    for (let i = -size; i <= size; i++) {
+        for (let j = -size; j <= size; j++) {
+            const gx = (Math.floor(me.x / spacing) + i) * spacing;
+            const gz = (Math.floor(me.z / spacing) + j) * spacing;
+            // Distance from player to square centre (XZ plane)
+            const cx = gx + spacing * 0.5, cz = gz + spacing * 0.5;
+            const groundDist = Math.sqrt((cx - me.x) * (cx - me.x) + (cz - me.z) * (cz - me.z));
+            const fade = Math.max(0, Math.min(1, 1 - (groundDist - FADE_START) / (FADE_END - FADE_START)));
+            if (fade <= 0) continue; // fully faded — skip entirely
+            const p1 = project(gx, 0, gz), p2 = project(gx+spacing, 0, gz);
+            const p3 = project(gx+spacing, 0, gz+spacing), p4 = project(gx, 0, gz+spacing);
+            if (p1 && p2 && p3 && p4) {
+                ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.lineTo(p3.x,p3.y); ctx.lineTo(p4.x,p4.y); ctx.closePath();
+                ctx.fillStyle = `rgba(0,26,0,${fade})`;
+                ctx.fill();
+                ctx.strokeStyle = '#0f0'; ctx.lineWidth = 0.5; ctx.globalAlpha = 0.25 * fade; ctx.stroke(); ctx.globalAlpha = 1;
+            }
+        }
+    }
+    drawWorldBorders(me);
+    drawStructures();
+
+    // Enemy bullets
+    for (const b of enemyBullets) drawEnemyBullet(b);
+
+    // Muzzle flashes (player guns) — brief bright flash at gun position
+    for (const mf of muzzleFlashes) {
+        const mp = project(mf.x, mf.y, mf.z);
+        if (mp) {
+            const alpha = 1 - mf.age / mf.maxAge;
+            const sz = Math.max(4, 900 / mp.z) * alpha;
+            const grad = ctx.createRadialGradient(mp.x, mp.y, 0, mp.x, mp.y, sz * 3);
+            grad.addColorStop(0, `rgba(200,255,220,${alpha})`);
+            grad.addColorStop(0.4, `rgba(0,255,120,${alpha*0.6})`);
+            grad.addColorStop(1, 'rgba(0,255,80,0)');
+            ctx.beginPath(); ctx.arc(mp.x, mp.y, sz * 3, 0, Math.PI*2);
+            ctx.fillStyle = grad; ctx.fill();
+        }
+    }
+
+    // Hit flashes at enemy impact
+    for (const hf of hitFlashes) {
+        const hp = project(hf.x, hf.y, hf.z);
+        if (hp) {
+            const alpha = 1 - hf.age / hf.maxAge;
+            const sz = Math.max(8, 1800 / hp.z) * alpha;
+            const grad = ctx.createRadialGradient(hp.x, hp.y, 0, hp.x, hp.y, sz * 4);
+            grad.addColorStop(0, `rgba(255,255,200,${alpha})`);
+            grad.addColorStop(0.3, `rgba(255,180,0,${alpha*0.7})`);
+            grad.addColorStop(1, 'rgba(255,80,0,0)');
+            ctx.beginPath(); ctx.arc(hp.x, hp.y, sz * 4, 0, Math.PI*2);
+            ctx.fillStyle = grad; ctx.fill();
+        }
+    }
+
+    // AI planes (back to front)
+    const sortedAI = [...aiPlanes].sort((a, b) => {
+        const da = (a.x-me.x)**2 + (a.y-me.y)**2 + (a.z-me.z)**2;
+        const db = (b.x-me.x)**2 + (b.y-me.y)**2 + (b.z-me.z)**2;
+        return db - da;
+    });
+    for (const a of sortedAI) a.draw();
+
+    // Explosions
+    for (const ex of explosions) {
+        const p = project(ex.x, ex.y, ex.z);
+        const totalLife = ex.big ? 1.5 : 0.55;
+        if (p) {
+            const alpha = ex.life / totalLife;
+            const rings = ex.big ? 5 : 3;
+            for (let r = 0; r < rings; r++) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, ex.r * p.s / 800 * (1 + r*0.3), 0, Math.PI*2);
+                ctx.strokeStyle = `rgba(${ex.big ? '255,130,10' : '255,210,30'},${alpha * (1-r*0.22)})`;
+                ctx.lineWidth = ex.big ? 4 : 2; ctx.stroke();
+            }
+            if (ex.big) {
+                ctx.beginPath(); ctx.arc(p.x, p.y, ex.r * p.s / 800 * 0.4, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(255,255,180,${alpha * 0.75})`; ctx.fill();
+            }
+            ex.debrisAge += 0.016;
+            for (const d of ex.debris) {
+                if (ex.debrisAge < d.life) {
+                    const age = ex.debrisAge;
+                    const dp = project(ex.x + d.dx*age, ex.y + d.dy*age - 220*age*age, ex.z + d.dz*age);
+                    if (dp) {
+                        ctx.beginPath(); ctx.arc(dp.x, dp.y, Math.max(1.5, 2.5*dp.s/400), 0, Math.PI*2);
+                        ctx.fillStyle = `rgba(255,${ex.big ? 150 : 220},0,${1 - age/d.life})`; ctx.fill();
+                    }
+                }
+            }
+        }
+    }
+
+    // Net enemy (multiplayer)
+    if (netEnemy) {
+        const p = project(netEnemy.x, netEnemy.y, netEnemy.z);
+        if (p) {
+            let sz = Math.min(40, Math.max(4, 500 / p.z));
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(netEnemy.roll || 0);
+            ctx.strokeStyle = '#0ff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, -sz*0.8); ctx.lineTo(0, sz*0.8); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-sz, sz*0.1); ctx.lineTo(sz, sz*0.1); ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    drawPlayerBullets();
+
+    drawCockpit(W, H);
+
+    drawCountdownOverlay(W, H);
+
+    if (p1Dead) {
+        ctx.fillStyle = 'rgba(160,0,0,0.62)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff2222';
+        ctx.font = `bold ${Math.round(W * 0.045)}px monospace`;
+        ctx.fillText('SYSTEM MALFUNCTION', W / 2, H / 2 - 24);
+        ctx.fillStyle = '#ff7777';
+        ctx.font = `${Math.round(W * 0.02)}px monospace`;
+        ctx.fillText('RETURNING TO COMMAND CENTER...', W / 2, H / 2 + 28);
+        ctx.textAlign = 'left';
+    }
+
+    document.getElementById('h-v').innerText = Math.round(me.vel * 5);
+    document.getElementById('h-a').innerText = Math.round(me.y);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SPLIT-SCREEN HELPERS
+// ═══════════════════════════════════════════════════════
+function drawSplitFrame(W, H) {
+    ctx.clearRect(0, 0, W, H);
+
+    // Offset so that the cockpit, drawn at (H×W/2) pre-rotation, exactly fills
+    // the full panel (W/2 × H) after the 90° rotation.
+    // Derivation: for rotate-around-(W/4,H/2), the panel corners in drawing-space
+    // span x:[W/4-H/2, W/4+H/2] and y:[H/2-W/4, H/2+W/4].
+    const cpOffX = W/4 - H/2;   // typically negative (e.g. -40 at 1280×720)
+    const cpOffY = H/2 - W/4;   // typically positive (e.g.  40 at 1280×720)
+
+    // LEFT half — P1 (screen rotated 90° clockwise)
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W/2, H); ctx.clip();
+    ctx.translate(W / 4, H / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.translate(-W / 4, -H / 2);
+    _vpCam = null; _vpCX = W / 4;
+    drawSceneContents(W/2, H, 0);
+    _radarCam = null;
+    ctx.save();
+    ctx.translate(cpOffX, cpOffY);
+    drawCockpit(H, W/2);
+    ctx.restore();
+    ctx.restore();
+
+    // RIGHT half — P2 (screen rotated 90° counterclockwise)
+    ctx.save();
+    ctx.translate(W/2, 0);
+    ctx.beginPath(); ctx.rect(0, 0, W/2, H); ctx.clip();
+    ctx.translate(W / 4, H / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.translate(-W / 4, -H / 2);
+    _vpCam = p2; _vpCX = W / 4;
+    drawSceneContents(W/2, H, W/2);
+    // Swap stats globals so cockpit shows P2's hull / ammo / reload
+    const _sh = health, _sa = ammo, _sr = reloading;
+    health = p2Health; ammo = p2Ammo; reloading = p2Reloading;
+    _radarCam = p2;
+    ctx.save();
+    ctx.translate(cpOffX, cpOffY);
+    drawCockpit(H, W/2);
+    ctx.restore();
+    health = _sh; ammo = _sa; reloading = _sr;
+    _radarCam = null;
+    ctx.restore();
+
+    _vpCam = null; _vpCX = null;
+
+    // Black divider line down the centre
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+
+    // Per-player death overlays
+    if (p1Dead) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, W/2, H); ctx.clip();
+        ctx.fillStyle = 'rgba(160,0,0,0.62)'; ctx.fillRect(0, 0, W/2, H);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff2222'; ctx.font = 'bold 28px monospace';
+        ctx.fillText('SYSTEM MALFUNCTION', W/4, H/2 - 18);
+        ctx.fillStyle = '#ff7777'; ctx.font = '14px monospace';
+        ctx.fillText('P1 OFFLINE', W/4, H/2 + 18);
+        ctx.restore();
+    }
+    if (p2Dead) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(W/2, 0, W/2, H); ctx.clip();
+        ctx.fillStyle = 'rgba(160,0,0,0.62)'; ctx.fillRect(W/2, 0, W/2, H);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff2222'; ctx.font = 'bold 28px monospace';
+        ctx.fillText('SYSTEM MALFUNCTION', W*3/4, H/2 - 18);
+        ctx.fillStyle = '#ff7777'; ctx.font = '14px monospace';
+        ctx.fillText('P2 OFFLINE', W*3/4, H/2 + 18);
+        ctx.restore();
+    }
+}
+
+function drawSceneContents(vpW, vpH, baseX) {
+    // Sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, vpH * 0.65);
+    skyGrad.addColorStop(0, '#000010'); skyGrad.addColorStop(1, '#001a05');
+    ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, vpW, vpH);
+    // Ground grid
+    const spacing = 1200, size = 15, FADE_START = 3000, FADE_END = 16000;
+    const cam = _vpCam || me;
+    for (let i = -size; i <= size; i++) {
+        for (let j = -size; j <= size; j++) {
+            const gx=(Math.floor(cam.x/spacing)+i)*spacing, gz=(Math.floor(cam.z/spacing)+j)*spacing;
+            const cx2=gx+spacing*0.5, cz2=gz+spacing*0.5;
+            const gd=Math.sqrt((cx2-cam.x)**2+(cz2-cam.z)**2);
+            const fade=Math.max(0,Math.min(1,1-(gd-FADE_START)/(FADE_END-FADE_START)));
+            if(fade<=0)continue;
+            const p1p=project(gx,0,gz),p2p=project(gx+spacing,0,gz);
+            const p3p=project(gx+spacing,0,gz+spacing),p4p=project(gx,0,gz+spacing);
+            if(p1p&&p2p&&p3p&&p4p){
+                ctx.beginPath();ctx.moveTo(p1p.x,p1p.y);ctx.lineTo(p2p.x,p2p.y);ctx.lineTo(p3p.x,p3p.y);ctx.lineTo(p4p.x,p4p.y);ctx.closePath();
+                ctx.fillStyle=`rgba(0,26,0,${fade})`;ctx.fill();
+                ctx.strokeStyle='#0f0';ctx.lineWidth=0.5;ctx.globalAlpha=0.25*fade;ctx.stroke();ctx.globalAlpha=1;
+            }
+        }
+    }
+    drawWorldBorders(cam);
+    drawStructures();
+    // Enemy bullets
+    for(const b of enemyBullets) drawEnemyBullet(b);
+    // Muzzle flashes
+    for(const mf of muzzleFlashes){const mp=project(mf.x,mf.y,mf.z);if(!mp)continue;const fa=1-mf.age/mf.maxAge;const gs=Math.max(4,200/mp.z);const g2=ctx.createRadialGradient(mp.x,mp.y,0,mp.x,mp.y,gs*4);g2.addColorStop(0,`rgba(255,255,200,${fa})`);g2.addColorStop(1,'rgba(0,255,80,0)');ctx.beginPath();ctx.arc(mp.x,mp.y,gs*4,0,Math.PI*2);ctx.fillStyle=g2;ctx.fill();}
+    // Hit flashes
+    for(const hf of hitFlashes){const hp=project(hf.x,hf.y,hf.z);if(!hp)continue;const fa=1-hf.age/hf.maxAge;const gs=Math.max(8,400/hp.z);ctx.beginPath();ctx.arc(hp.x,hp.y,gs,0,Math.PI*2);ctx.fillStyle=`rgba(255,200,0,${fa*0.6})`;ctx.fill();}
+    // Explosions
+    for(const ex of explosions){const ep=project(ex.x,ex.y,ex.z);if(!ep)continue;const g3=ctx.createRadialGradient(ep.x,ep.y,0,ep.x,ep.y,ex.r/ep.z*60);g3.addColorStop(0,'rgba(255,255,200,'+ex.life+')');g3.addColorStop(0.4,'rgba(255,100,0,'+(ex.life*0.7)+')');g3.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.arc(ep.x,ep.y,ex.r/ep.z*60,0,Math.PI*2);ctx.fillStyle=g3;ctx.fill();}
+    // AI planes
+    for(let i=aiPlanes.length-1;i>=0;i--)aiPlanes[i].draw();
+    // In split-screen draw the opposing player as a plane
+    if (splitScreen) {
+        if (_vpCam === null) drawPlayerPlane(p2, true);   // P1's view → P2 in orange
+        else                 drawPlayerPlane(me, false);  // P2's view → P1 in blue
+    }
+    // Player bullets
+    drawPlayerBullets();
+    if(splitScreen)drawP2Bullets();
+}
+
+function drawP2Bullets() {
+    const W = canvas.width, H = canvas.height;
+    for(const b of p2Bullets){
+        const p=project(b.x,b.y,b.z);
+        if(!p||p.x<-50||p.x>W/2+50||p.y<-50||p.y>H+50)continue;
+        const ageFade=Math.max(0,1-Math.max(0,b.age/b.maxAge-0.72)/0.28);
+        if(ageFade<=0)continue;
+        const sz=Math.max(1.5,Math.min(5,700/p.z));
+        const TRAIL=0.045;
+        const tp=project(b.x-b.vx*TRAIL,b.y-b.vy*TRAIL,b.z-b.vz*TRAIL);
+        ctx.save();ctx.globalAlpha=ageFade;ctx.lineCap='round';
+        if(tp){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(tp.x,tp.y);ctx.strokeStyle='rgba(255,120,0,0.55)';ctx.lineWidth=sz*0.9;ctx.stroke();}
+        const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,sz*3.5);
+        g.addColorStop(0,'rgba(255,220,180,0.95)');g.addColorStop(0.35,'rgba(255,120,0,0.65)');g.addColorStop(1,'rgba(255,80,0,0)');
+        ctx.beginPath();ctx.arc(p.x,p.y,sz*3.5,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+        ctx.restore();
+    }
+}
+
+function drawCountdownOverlay(W, H) {
+    if (gamePhase !== 'countdown') return;
+    const t = Date.now() / 1000;
+    const flash = Math.sin(t * Math.PI * 2.5) * 0.5 + 0.5;
+    ctx.fillStyle = `rgba(180,0,0,${0.10 + flash * 0.12})`;
+    ctx.fillRect(0, 0, W, H);
+    // Corner alarm lights
+    const corners = [[0,0],[W,0],[0,H],[W,H]];
+    corners.forEach(([cx2,cy2]) => {
+        const g = ctx.createRadialGradient(cx2,cy2,0,cx2,cy2,H*0.22);
+        g.addColorStop(0,`rgba(255,0,0,${flash*0.55})`);
+        g.addColorStop(1,'rgba(255,0,0,0)');
+        ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    });
+}
+
+// ═══════════════════════════════════════════════════════
+//  PLAYER BULLET RENDERING
+// ═══════════════════════════════════════════════════════
+function drawPlayerBullets() {
+    const W = canvas.width, H = canvas.height;
+    for (const b of playerBullets) {
+        const p = project(b.x, b.y, b.z);
+        if (!p || p.x < -50 || p.x > W+50 || p.y < -50 || p.y > H+50) continue;
+
+        // Age fade — starts at 72% of life, fully transparent by end
+        const ageFade = Math.max(0, 1 - Math.max(0, b.age / b.maxAge - 0.72) / 0.28);
+        // Edge fade — fade within 90px of any screen edge
+        const edgeDist = Math.min(p.x, W - p.x, p.y, H - p.y);
+        const edgeFade = Math.max(0, Math.min(1, edgeDist / 90));
+        const alpha = ageFade * edgeFade;
+        if (alpha <= 0) continue;
+
+        const sz = Math.max(1.5, Math.min(5, 700 / p.z));
+        // Trail — project a point behind the bullet
+        const TRAIL = 0.045;
+        const tp = project(b.x - b.vx*TRAIL, b.y - b.vy*TRAIL, b.z - b.vz*TRAIL);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineCap = 'round';
+        if (tp) {
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tp.x, tp.y);
+            ctx.strokeStyle = 'rgba(0,255,100,0.55)';
+            ctx.lineWidth = sz * 0.9; ctx.stroke();
+        }
+        // Glow head
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, sz * 3.5);
+        g.addColorStop(0, 'rgba(200,255,220,0.95)');
+        g.addColorStop(0.35, 'rgba(0,255,100,0.65)');
+        g.addColorStop(1, 'rgba(0,255,80,0)');
+        ctx.beginPath(); ctx.arc(p.x, p.y, sz * 3.5, 0, Math.PI*2);
+        ctx.fillStyle = g; ctx.fill();
+        ctx.restore();
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  EDGE THREAT INDICATORS (removed — use radar instead)
+// ═══════════════════════════════════════════════════════
+function drawEdgeThreatIndicators(W, H) {
+    const margin = 52;
+    const cx = W / 2, cy = H / 2;
+
+    for (const a of aiPlanes) {
+        const p = project(a.x, a.y, a.z);
+        const dx = a.x - me.x, dy = a.y - me.y, dz = a.z - me.z;
+        const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        const offScreen = !p || p.x < 0 || p.x > W || p.y < 0 || p.y > H || p.z < 0;
+        if (!offScreen) continue;
+
+        const worldAngle = Math.atan2(dx, dz);
+        let relAngle = worldAngle - me.yaw;
+        while (relAngle >  Math.PI) relAngle -= Math.PI * 2;
+        while (relAngle < -Math.PI) relAngle += Math.PI * 2;
+        const elevAngle = Math.atan2(dy, Math.sqrt(dx*dx + dz*dz));
+        const screenAngle = relAngle - Math.PI / 2;
+
+        const edgeX = cx + Math.cos(screenAngle) * (W * 0.44);
+        const edgeY = cy + Math.sin(screenAngle) * (H * 0.44);
+        const clampedX = Math.max(margin, Math.min(W - margin, edgeX));
+        const clampedY = Math.max(margin, Math.min(H - margin, edgeY));
+
+        const urgency = dist < 700 ? 1 : dist < 1600 ? 0.7 : 0.4;
+        const urgColor = dist < 700 ? '#ff2200' : dist < 1600 ? '#ffaa00' : '#ff6655';
+
+        ctx.save();
+        ctx.translate(clampedX, clampedY);
+        ctx.rotate(screenAngle + Math.PI / 2);
+        const pulse = 0.7 + 0.3 * Math.sin(Date.now() * 0.008);
+        ctx.beginPath(); ctx.arc(0, 0, 18 * pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = urgColor; ctx.lineWidth = dist < 700 ? 2.5 : 1.5;
+        ctx.globalAlpha = urgency * 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -16); ctx.lineTo(-9, 4); ctx.lineTo(-4, 2); ctx.lineTo(-4, 12);
+        ctx.lineTo(4, 12); ctx.lineTo(4, 2); ctx.lineTo(9, 4); ctx.closePath();
+        ctx.fillStyle = urgColor; ctx.globalAlpha = urgency * 0.85; ctx.fill();
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = urgColor;
+        ctx.font = `bold ${dist < 700 ? 12 : 10}px monospace`;
+        ctx.textAlign = 'center';
+        const distStr = dist < 1000 ? Math.round(dist) + 'm' : (dist/1000).toFixed(1) + 'k';
+        ctx.fillText(distStr, clampedX, clampedY + 28);
+        if (Math.abs(elevAngle) > 0.15) {
+            ctx.font = '13px monospace';
+            ctx.fillText(elevAngle > 0 ? '▲' : '▼', clampedX + 20, clampedY + 4);
+        }
+        ctx.textAlign = 'left';
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  3D RECESSED MONITOR — bevel bezel + clipped content
+// ═══════════════════════════════════════════════════════
+function draw3DMonitor({TL, TR, BR, BL}, contentFn) {
+    const mcx=(TL.x+TR.x+BR.x+BL.x)*0.25;
+    const mcy=(TL.y+TR.y+BR.y+BL.y)*0.25;
+    // Inset corners to create screen area inside bezel
+    const bf=0.09;
+    const scr={
+        TL:{x:TL.x+(mcx-TL.x)*bf, y:TL.y+(mcy-TL.y)*bf},
+        TR:{x:TR.x+(mcx-TR.x)*bf, y:TR.y+(mcy-TR.y)*bf},
+        BR:{x:BR.x+(mcx-BR.x)*bf, y:BR.y+(mcy-BR.y)*bf},
+        BL:{x:BL.x+(mcx-BL.x)*bf, y:BL.y+(mcy-BL.y)*bf}
+    };
+    // Outer bezel face (panel surface colour)
+    ctx.beginPath();
+    ctx.moveTo(TL.x,TL.y); ctx.lineTo(TR.x,TR.y); ctx.lineTo(BR.x,BR.y); ctx.lineTo(BL.x,BL.y);
+    ctx.closePath(); ctx.fillStyle='#081508'; ctx.fill();
+    ctx.strokeStyle='rgba(0,255,80,0.16)'; ctx.lineWidth=1; ctx.stroke();
+
+    // Top bevel — dark shadow (screen recessed in)
+    ctx.beginPath(); ctx.moveTo(TL.x,TL.y); ctx.lineTo(TR.x,TR.y);
+    ctx.lineTo(scr.TR.x,scr.TR.y); ctx.lineTo(scr.TL.x,scr.TL.y); ctx.closePath();
+    ctx.fillStyle='rgba(0,0,0,0.78)'; ctx.fill();
+    // Left bevel — dark shadow
+    ctx.beginPath(); ctx.moveTo(TL.x,TL.y); ctx.lineTo(scr.TL.x,scr.TL.y);
+    ctx.lineTo(scr.BL.x,scr.BL.y); ctx.lineTo(BL.x,BL.y); ctx.closePath();
+    ctx.fillStyle='rgba(0,0,0,0.58)'; ctx.fill();
+    // Bottom bevel — highlight
+    ctx.beginPath(); ctx.moveTo(BL.x,BL.y); ctx.lineTo(BR.x,BR.y);
+    ctx.lineTo(scr.BR.x,scr.BR.y); ctx.lineTo(scr.BL.x,scr.BL.y); ctx.closePath();
+    ctx.fillStyle='rgba(0,80,28,0.55)'; ctx.fill();
+    // Right bevel — highlight
+    ctx.beginPath(); ctx.moveTo(TR.x,TR.y); ctx.lineTo(BR.x,BR.y);
+    ctx.lineTo(scr.BR.x,scr.BR.y); ctx.lineTo(scr.TR.x,scr.TR.y); ctx.closePath();
+    ctx.fillStyle='rgba(0,55,20,0.45)'; ctx.fill();
+
+    // Screen background
+    const smcx=(scr.TL.x+scr.TR.x+scr.BR.x+scr.BL.x)*0.25;
+    const smcy=(scr.TL.y+scr.TR.y+scr.BR.y+scr.BL.y)*0.25;
+    ctx.beginPath();
+    ctx.moveTo(scr.TL.x,scr.TL.y); ctx.lineTo(scr.TR.x,scr.TR.y);
+    ctx.lineTo(scr.BR.x,scr.BR.y); ctx.lineTo(scr.BL.x,scr.BL.y); ctx.closePath();
+    const sg=ctx.createRadialGradient(smcx,smcy,0,smcx,smcy,
+        Math.max(scr.TR.x-scr.TL.x, scr.BL.y-scr.TL.y)*0.8);
+    sg.addColorStop(0,'#001a08'); sg.addColorStop(1,'#000802');
+    ctx.fillStyle=sg; ctx.fill();
+    ctx.strokeStyle='rgba(0,255,80,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+
+    // Clip to screen and draw content
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(scr.TL.x,scr.TL.y); ctx.lineTo(scr.TR.x,scr.TR.y);
+    ctx.lineTo(scr.BR.x,scr.BR.y); ctx.lineTo(scr.BL.x,scr.BL.y);
+    ctx.closePath(); ctx.clip();
+
+    // qp: bilinear point inside screen quad — qp(u=left→right, v=top→bottom)
+    const qp=(u,v)=>{
+        const tx=scr.TL.x+(scr.TR.x-scr.TL.x)*u, ty=scr.TL.y+(scr.TR.y-scr.TL.y)*u;
+        const bx=scr.BL.x+(scr.BR.x-scr.BL.x)*u, by=scr.BL.y+(scr.BR.y-scr.BL.y)*u;
+        return {x:tx+(bx-tx)*v, y:ty+(by-ty)*v};
+    };
+    // CRT scanline sweep
+    const sv=((Date.now()*0.00025)%1);
+    for (let dv=-0.05; dv<=0.05; dv+=0.012) {
+        const v=sv+dv; if(v<0||v>1) continue;
+        const a=0.055*(1-Math.abs(dv)/0.05);
+        const p1=qp(0,v), p2=qp(1,v);
+        ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
+        ctx.strokeStyle=`rgba(0,255,128,${a})`; ctx.lineWidth=2; ctx.stroke();
+    }
+    contentFn(scr, qp, smcx, smcy);
+    ctx.restore();
+
+    // Outer rim glow line
+    ctx.beginPath();
+    ctx.moveTo(TL.x,TL.y); ctx.lineTo(TR.x,TR.y); ctx.lineTo(BR.x,BR.y); ctx.lineTo(BL.x,BL.y);
+    ctx.closePath(); ctx.strokeStyle='rgba(0,255,80,0.42)'; ctx.lineWidth=2; ctx.stroke();
+}
+
+// ═══════════════════════════════════════════════════════
+//  COCKPIT OVERLAY
+// ═══════════════════════════════════════════════════════
+function drawCockpit(W, H) {
+    ctx.save();
+
+    // ── Shared inner-edge keypoints ──────────────────────────────
+    const LP_IT={x:W*0.18,y:0}, LP_IM={x:W*0.28,y:H*0.55}, LP_IB={x:W*0.12,y:H};
+    const RP_IT={x:W*0.82,y:0}, RP_IM={x:W*0.72,y:H*0.55}, RP_IB={x:W*0.88,y:H};
+    const BEV=W*0.018; // rim bevel width
+
+    // ── LEFT PANEL — gradient lighter at inner edge (3D lit look) ─
+    const lpG=ctx.createLinearGradient(0,H*0.5,W*0.24,H*0.5);
+    lpG.addColorStop(0,'#040b05'); lpG.addColorStop(0.65,'#0a1a0c'); lpG.addColorStop(1,'#0d2010');
+    ctx.beginPath();
+    ctx.moveTo(0,0); ctx.lineTo(LP_IT.x,LP_IT.y); ctx.lineTo(LP_IM.x,LP_IM.y);
+    ctx.lineTo(LP_IB.x,LP_IB.y); ctx.lineTo(0,H);
+    ctx.closePath(); ctx.fillStyle=lpG; ctx.fill();
+
+    // Inner rim bevel — bright strip suggesting panel thickness
+    const LP_BT={x:LP_IT.x+BEV,y:LP_IT.y+BEV*0.15};
+    const LP_BM={x:LP_IM.x+BEV*0.55,y:LP_IM.y};
+    const LP_BB={x:LP_IB.x+BEV*0.3,y:LP_IB.y};
+    const lpRG=ctx.createLinearGradient(LP_IT.x,0,LP_IT.x+BEV,0);
+    lpRG.addColorStop(0,'rgba(0,255,100,0.52)'); lpRG.addColorStop(1,'rgba(0,50,20,0.55)');
+    ctx.beginPath();
+    ctx.moveTo(LP_IT.x,LP_IT.y); ctx.lineTo(LP_BT.x,LP_BT.y);
+    ctx.lineTo(LP_BM.x,LP_BM.y); ctx.lineTo(LP_BB.x,LP_BB.y);
+    ctx.lineTo(LP_IB.x,LP_IB.y); ctx.lineTo(LP_IM.x,LP_IM.y);
+    ctx.closePath(); ctx.fillStyle=lpRG; ctx.fill();
+    // Sharp highlight line on very edge
+    ctx.beginPath(); ctx.moveTo(LP_IT.x,LP_IT.y); ctx.lineTo(LP_IM.x,LP_IM.y); ctx.lineTo(LP_IB.x,LP_IB.y);
+    ctx.strokeStyle='rgba(0,255,80,0.68)'; ctx.lineWidth=2; ctx.stroke();
+    // Horizontal panel ribs
+    [0.28,0.56].forEach(t=>{
+        const ix=LP_IT.x+(LP_IM.x-LP_IT.x)*t, iy=LP_IT.y+(LP_IM.y-LP_IT.y)*t;
+        ctx.beginPath(); ctx.moveTo(0,iy); ctx.lineTo(ix,iy);
+        ctx.strokeStyle='rgba(0,255,80,0.07)'; ctx.lineWidth=1; ctx.stroke();
+    });
+
+    // ── RIGHT PANEL ───────────────────────────────────────────────
+    const rpG=ctx.createLinearGradient(W,H*0.5,W*0.76,H*0.5);
+    rpG.addColorStop(0,'#040b05'); rpG.addColorStop(0.65,'#0a1a0c'); rpG.addColorStop(1,'#0d2010');
+    ctx.beginPath();
+    ctx.moveTo(W,0); ctx.lineTo(RP_IT.x,RP_IT.y); ctx.lineTo(RP_IM.x,RP_IM.y);
+    ctx.lineTo(RP_IB.x,RP_IB.y); ctx.lineTo(W,H);
+    ctx.closePath(); ctx.fillStyle=rpG; ctx.fill();
+
+    const RP_BT={x:RP_IT.x-BEV,y:RP_IT.y+BEV*0.15};
+    const RP_BM={x:RP_IM.x-BEV*0.55,y:RP_IM.y};
+    const RP_BB={x:RP_IB.x-BEV*0.3,y:RP_IB.y};
+    const rpRG=ctx.createLinearGradient(RP_IT.x,0,RP_IT.x-BEV,0);
+    rpRG.addColorStop(0,'rgba(0,255,100,0.52)'); rpRG.addColorStop(1,'rgba(0,50,20,0.55)');
+    ctx.beginPath();
+    ctx.moveTo(RP_IT.x,RP_IT.y); ctx.lineTo(RP_BT.x,RP_BT.y);
+    ctx.lineTo(RP_BM.x,RP_BM.y); ctx.lineTo(RP_BB.x,RP_BB.y);
+    ctx.lineTo(RP_IB.x,RP_IB.y); ctx.lineTo(RP_IM.x,RP_IM.y);
+    ctx.closePath(); ctx.fillStyle=rpRG; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(RP_IT.x,RP_IT.y); ctx.lineTo(RP_IM.x,RP_IM.y); ctx.lineTo(RP_IB.x,RP_IB.y);
+    ctx.strokeStyle='rgba(0,255,80,0.68)'; ctx.lineWidth=2; ctx.stroke();
+    [0.28,0.56].forEach(t=>{
+        const ix=RP_IT.x+(RP_IM.x-RP_IT.x)*t, iy=RP_IT.y+(RP_IM.y-RP_IT.y)*t;
+        ctx.beginPath(); ctx.moveTo(W,iy); ctx.lineTo(ix,iy);
+        ctx.strokeStyle='rgba(0,255,80,0.07)'; ctx.lineWidth=1; ctx.stroke();
+    });
+
+    // ── DASHBOARD ─────────────────────────────────────────────────
+    ctx.beginPath();
+    ctx.moveTo(W*0.10,H); ctx.lineTo(W*0.90,H); ctx.lineTo(W*0.84,H*0.69); ctx.lineTo(W*0.16,H*0.69);
+    ctx.closePath(); ctx.fillStyle='#030804'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(W*0.12,H); ctx.lineTo(W*0.88,H); ctx.lineTo(W*0.82,H*0.72); ctx.lineTo(W*0.18,H*0.72);
+    ctx.closePath();
+    const dbG=ctx.createLinearGradient(W*0.5,H*0.72,W*0.5,H);
+    dbG.addColorStop(0,'#0e1f10'); dbG.addColorStop(0.35,'#091408'); dbG.addColorStop(1,'#060e07');
+    ctx.fillStyle=dbG; ctx.fill();
+    // Dashboard top edge glow band (depth cue)
+    const dbEG=ctx.createLinearGradient(W*0.5,H*0.72,W*0.5,H*0.785);
+    dbEG.addColorStop(0,'rgba(0,255,80,0.45)'); dbEG.addColorStop(1,'rgba(0,255,80,0)');
+    ctx.beginPath(); ctx.moveTo(W*0.18,H*0.72); ctx.lineTo(W*0.82,H*0.72);
+    ctx.lineTo(W*0.82,H*0.785); ctx.lineTo(W*0.18,H*0.785); ctx.closePath();
+    ctx.fillStyle=dbEG; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W*0.18,H*0.72); ctx.lineTo(W*0.82,H*0.72);
+    ctx.strokeStyle='rgba(0,255,80,0.5)'; ctx.lineWidth=2; ctx.stroke();
+    // Dashboard side edges
+    ctx.strokeStyle='rgba(0,255,80,0.14)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(W*0.18,H*0.72); ctx.lineTo(W*0.10,H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W*0.82,H*0.72); ctx.lineTo(W*0.90,H); ctx.stroke();
+    // ── HULL BAR ─────────────────────────────────────────
+    const hullFrac = Math.max(0, Math.min(1, health / 100));
+    const hbW = W * 0.44, hbH = H * 0.042;
+    const hbX = W * 0.5 - hbW / 2, hbY = H * 0.735;
+    // Track
+    ctx.fillStyle = '#001400';
+    ctx.fillRect(hbX, hbY, hbW, hbH);
+    ctx.strokeStyle = 'rgba(0,255,80,0.35)';
+    ctx.lineWidth = 1; ctx.strokeRect(hbX, hbY, hbW, hbH);
+    // Fill
+    const hullCol = hullFrac > 0.5 ? '#00ff50' : hullFrac > 0.25 ? '#ffcc00' : '#ff3322';
+    const hullGrad = ctx.createLinearGradient(hbX, hbY, hbX, hbY + hbH);
+    hullGrad.addColorStop(0, hullCol); hullGrad.addColorStop(1, 'rgba(0,80,20,0.6)');
+    ctx.fillStyle = hullGrad;
+    ctx.fillRect(hbX, hbY, hbW * hullFrac, hbH);
+    // HULL label left-aligned inside bar
+    ctx.fillStyle = 'rgba(0,255,80,0.70)';
+    ctx.font = `bold ${Math.round(H*0.022)}px monospace`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('HULL', hbX + 6, hbY + hbH * 0.5);
+    // Percentage right-aligned inside bar
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(hullFrac * 100) + '%', hbX + hbW - 6, hbY + hbH * 0.5);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+    // ── AMMO PIPS ─────────────────────────────────────────
+    const pipAreaW = hbW;
+    const pipW = Math.max(4, Math.floor((pipAreaW - (MAX_AMMO - 1) * 2) / MAX_AMMO));
+    const pipH = Math.round(H * 0.034);
+    const pipGap = 2;
+    const totalPipW = MAX_AMMO * (pipW + pipGap) - pipGap;
+    let pipX = W * 0.5 - totalPipW / 2;
+    const pipY = hbY + hbH + H * 0.014;
+    // AMMO label
+    ctx.fillStyle = 'rgba(0,255,80,0.70)';
+    ctx.font = `bold ${Math.round(H*0.022)}px monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('AMMO', W * 0.5, pipY + pipH * 0.5);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    // Pips drawn with slight overlap of label area (label is behind pips visually via alpha)
+    for (let i = 0; i < MAX_AMMO; i++) {
+        const loaded = i < ammo;
+        ctx.fillStyle = loaded ? '#00ff50' : '#001800';
+        ctx.fillRect(pipX, pipY, pipW, pipH);
+        if (loaded) {
+            ctx.strokeStyle = 'rgba(0,255,80,0.5)'; ctx.lineWidth = 0.5;
+            ctx.strokeRect(pipX, pipY, pipW, pipH);
+        }
+        pipX += pipW + pipGap;
+    }
+    // Reload flash label
+    if (reloading) {
+        ctx.fillStyle = `rgba(255,80,0,${0.5 + 0.5 * Math.sin(Date.now() * 0.012)})`;
+        ctx.font = `bold ${Math.round(H*0.018)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('RELOADING', W * 0.5, pipY + pipH + H * 0.022);
+        ctx.textAlign = 'left';
+    }
+
+    // ── TOP INFO PANEL ────────────────────────────────────────────
+    const tpL = W * 0.18, tpR = W * 0.82;
+    const tpH_bar = H * (splitScreen ? 0.115 : 0.085);  // taller in 2-player for content
+    const tpW_bar = tpR - tpL;
+    const tpMid = tpL + tpW_bar * 0.5;
+    const tpCY = tpH_bar * 0.52;
+    // Body
+    ctx.fillStyle = 'rgba(3,8,4,0.95)';
+    ctx.fillRect(tpL, 0, tpW_bar, tpH_bar);
+    // Bottom glow fade
+    const tpEG = ctx.createLinearGradient(0, tpH_bar, 0, tpH_bar + tpH_bar * 0.35);
+    tpEG.addColorStop(0,'rgba(0,255,80,0.35)'); tpEG.addColorStop(1,'rgba(0,255,80,0)');
+    ctx.fillStyle = tpEG; ctx.fillRect(tpL, tpH_bar, tpW_bar, tpH_bar * 0.35);
+    // Outer border
+    ctx.strokeStyle = 'rgba(0,255,80,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tpL, 0); ctx.lineTo(tpL, tpH_bar);
+    ctx.lineTo(tpR, tpH_bar); ctx.lineTo(tpR, 0);
+    ctx.stroke();
+
+    if (splitScreen) {
+        // ── TWO-PLAYER: three-section panel: [kills | arrow | distance] ──
+        // Determine which player owns this cockpit
+        const viewer   = _radarCam || me;
+        const other    = (_radarCam === p2) ? me : p2;
+        const myKills  = (_radarCam === p2) ? p2Kills : kills;
+
+        // Section dividers
+        const s1 = tpL + tpW_bar * 0.33;
+        const s2 = tpL + tpW_bar * 0.67;
+        ctx.strokeStyle = 'rgba(0,255,80,0.25)'; ctx.lineWidth = 1;
+        [s1, s2].forEach(x => {
+            ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, tpH_bar - 2); ctx.stroke();
+        });
+        // Bottom rule
+        ctx.strokeStyle = 'rgba(0,255,80,0.6)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(tpL, tpH_bar); ctx.lineTo(tpR, tpH_bar); ctx.stroke();
+
+        const bigFont = `bold ${Math.round(tpH_bar * 0.38)}px monospace`;
+        const smFont  = `bold ${Math.round(tpH_bar * 0.24)}px monospace`;
+        ctx.textBaseline = 'middle';
+
+        // Left section — kill count
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,255,80,0.55)'; ctx.font = smFont;
+        ctx.fillText('KILLS', (tpL + s1) * 0.5, tpCY - tpH_bar * 0.18);
+        ctx.fillStyle = '#ff5555'; ctx.font = bigFont;
+        ctx.fillText('☠ ' + myKills, (tpL + s1) * 0.5, tpCY + tpH_bar * 0.14);
+
+        // Centre section — direction arrow
+        const adx = other.x - viewer.x, adz = other.z - viewer.z;
+        const dist3d = Math.sqrt(adx*adx + (other.y-viewer.y)**2 + adz*adz);
+        const worldAng = Math.atan2(adx, adz);
+        let relAng = worldAng + viewer.yaw;
+        while (relAng >  Math.PI) relAng -= Math.PI*2;
+        while (relAng < -Math.PI) relAng += Math.PI*2;
+
+        const arrowR = tpH_bar * 0.31;
+        const arrowX = (s1 + s2) * 0.5, arrowY = tpCY;
+        // Outer ring
+        ctx.beginPath(); ctx.arc(arrowX, arrowY, arrowR + 2, 0, Math.PI*2);
+        ctx.strokeStyle = 'rgba(0,255,200,0.28)'; ctx.lineWidth = 1; ctx.stroke();
+        // Arrow
+        ctx.save();
+        ctx.translate(arrowX, arrowY); ctx.rotate(relAng);
+        ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, arrowR*0.5); ctx.lineTo(0, -arrowR*0.55); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0,-arrowR*0.55); ctx.lineTo(-arrowR*0.32,-arrowR*0.08); ctx.lineTo(arrowR*0.32,-arrowR*0.08);
+        ctx.closePath(); ctx.fillStyle = '#00ffcc'; ctx.fill();
+        ctx.restore();
+
+        // Right section — distance
+        const distStr = dist3d > 1000 ? (dist3d/1000).toFixed(1)+' km' : Math.round(dist3d)+' m';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,255,80,0.55)'; ctx.font = smFont;
+        ctx.fillText('DIST', (s2 + tpR) * 0.5, tpCY - tpH_bar * 0.18);
+        ctx.fillStyle = '#00ffcc'; ctx.font = bigFont;
+        ctx.fillText(distStr, (s2 + tpR) * 0.5, tpCY + tpH_bar * 0.14);
+
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    } else {
+        // ── SOLO: bottom rule + kill count centred ────────────────
+        ctx.strokeStyle = 'rgba(0,255,80,0.6)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(tpL, tpH_bar); ctx.lineTo(tpR, tpH_bar); ctx.stroke();
+        ctx.fillStyle = '#ff5555';
+        ctx.font = `bold ${Math.round(H * 0.028)}px monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('☠  KILLS: ' + kills, tpMid, tpCY);
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    }
+
+    // ── LEFT MONITOR — waveform signal ────────────────────────────
+    draw3DMonitor(
+        {TL:{x:W*0.022,y:H*0.20}, TR:{x:W*0.162,y:H*0.16},
+         BR:{x:W*0.172,y:H*0.52}, BL:{x:W*0.024,y:H*0.58}},
+        (scr, qp) => {
+            const samples=waveData?Math.min(waveData.length,64):64;
+            // Horizontal grid lines
+            [0.25,0.5,0.75].forEach(v=>{
+                const p1=qp(0,v), p2=qp(1,v);
+                ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
+                ctx.strokeStyle='rgba(0,255,80,0.07)'; ctx.lineWidth=0.8; ctx.stroke();
+            });
+            // Waveform
+            ctx.beginPath(); ctx.strokeStyle='#00ff50'; ctx.lineWidth=1.4;
+            ctx.shadowColor='#00ff80'; ctx.shadowBlur=6;
+            for (let i=0;i<samples;i++){
+                const u=i/(samples-1);
+                const amp=waveData?(waveData[i]/128.0-1.0)*0.30:0;
+                const pt=qp(u,0.5+amp);
+                i===0?ctx.moveTo(pt.x,pt.y):ctx.lineTo(pt.x,pt.y);
+            }
+            ctx.stroke(); ctx.shadowBlur=0;
+            // Label
+            const lbl=qp(0.5,0.1);
+            ctx.fillStyle='rgba(0,255,80,0.45)'; ctx.font='bold 6px monospace'; ctx.textAlign='center';
+            ctx.fillText('SIG',lbl.x,lbl.y+7); ctx.textAlign='left';
+        }
+    );
+
+    // ── RIGHT MONITOR — radar ──────────────────────────────────────
+    draw3DMonitor(
+        {TL:{x:W*0.838,y:H*0.16}, TR:{x:W*0.978,y:H*0.20},
+         BR:{x:W*0.976,y:H*0.58}, BL:{x:W*0.828,y:H*0.52}},
+        (scr, qp, smcx, smcy) => {
+            const rW=scr.TR.x-scr.TL.x;
+            const rH=(scr.BL.y-scr.TL.y+scr.BR.y-scr.TR.y)*0.5;
+            const radarR=Math.min(rW,rH)*0.40;
+            const radarCX=smcx, radarCY=smcy-radarR*0.08;
+            // Radar circle
+            ctx.beginPath(); ctx.arc(radarCX,radarCY,radarR,0,Math.PI*2);
+            ctx.fillStyle='rgba(0,18,5,0.95)'; ctx.fill();
+            ctx.strokeStyle='rgba(0,255,80,0.32)'; ctx.lineWidth=1; ctx.stroke();
+            // Rings
+            ctx.beginPath(); ctx.arc(radarCX,radarCY,radarR*0.5,0,Math.PI*2);
+            ctx.strokeStyle='rgba(0,255,80,0.1)'; ctx.lineWidth=0.5; ctx.stroke();
+            // Cross hairs
+            ctx.strokeStyle='rgba(0,255,80,0.1)'; ctx.lineWidth=0.5;
+            ctx.beginPath(); ctx.moveTo(radarCX-radarR,radarCY); ctx.lineTo(radarCX+radarR,radarCY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(radarCX,radarCY-radarR); ctx.lineTo(radarCX,radarCY+radarR); ctx.stroke();
+            // FWD label
+            ctx.fillStyle='rgba(0,200,80,0.45)'; ctx.font='6px monospace'; ctx.textAlign='center';
+            ctx.fillText('FWD',radarCX,radarCY-radarR+8);
+            // Player blip
+            ctx.beginPath(); ctx.arc(radarCX,radarCY,2.5,0,Math.PI*2);
+            ctx.fillStyle='#00ff80'; ctx.fill();
+            // Enemy blips
+            if (gameMode==='fight') {
+                const rc = _radarCam || me;
+                aiPlanes.forEach(a=>{
+                    const dx=a.x-rc.x, dz=a.z-rc.z;
+                    const dist=Math.sqrt(dx*dx+(a.y-rc.y)**2+dz*dz);
+                    const worldAng=Math.atan2(dx,dz);
+                    let relAng=worldAng+rc.yaw;
+                    while(relAng>Math.PI)relAng-=Math.PI*2;
+                    while(relAng<-Math.PI)relAng+=Math.PI*2;
+                    const bd=Math.min(dist/18000*radarR,radarR-3);
+                    ctx.beginPath(); ctx.arc(radarCX+Math.sin(relAng)*bd, radarCY-Math.cos(relAng)*bd, 2.5,0,Math.PI*2);
+                    ctx.fillStyle=dist<800?'#ff2222':dist<2000?'#ffaa00':'#ff6666'; ctx.fill();
+                });
+            }
+            // Bogey count
+            const bp=qp(0.5,0.90);
+            ctx.fillStyle='rgba(255,100,100,0.8)'; ctx.font='bold 7px monospace'; ctx.textAlign='center';
+            ctx.fillText(aiPlanes.length+' BOGEYS',bp.x,bp.y); ctx.textAlign='left';
+        }
+    );
+
+    // ── RETICLE ───────────────────────────────────────────────────
+    if (showCrosshair) {
+        const cx=W/2, cy=H/2;
+        ctx.strokeStyle='rgba(0,255,100,0.7)'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.arc(cx,cy,22,0,Math.PI*2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx-40,cy); ctx.lineTo(cx-26,cy); ctx.moveTo(cx+26,cy); ctx.lineTo(cx+40,cy);
+        ctx.moveTo(cx,cy-40); ctx.lineTo(cx,cy-26); ctx.moveTo(cx,cy+26); ctx.lineTo(cx,cy+40);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx,cy,2,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,255,100,0.9)'; ctx.fill();
+    }
+
+    // ── VIGNETTE ──────────────────────────────────────────────────
+    const vig=ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.9);
+    vig.addColorStop(0,'rgba(0,0,0,0)'); vig.addColorStop(1,'rgba(0,0,0,0.55)');
+    ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+
+    // ── MUZZLE FLASH EFFECT ───────────────────────────────────────
+    const sinceShot=Date.now()-lastShot;
+    if (sinceShot<80){
+        const fa=1-sinceShot/80;
+        ctx.fillStyle=`rgba(0,255,200,${fa*0.12})`; ctx.fillRect(0,0,W,H);
+    }
+    if (reloading){ ctx.fillStyle='rgba(255,50,0,0.05)'; ctx.fillRect(0,0,W,H); }
+
+    ctx.restore();
+}
+
+function drawRadarPanel(W, H) {
+    const sorted = [...aiPlanes].map(a => {
+        const dx = a.x - me.x, dy = a.y - me.y, dz = a.z - me.z;
+        const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        const worldAngle = Math.atan2(dx, dz);
+        let relAngle = worldAngle + me.yaw;   // fixed: was - me.yaw
+        while (relAngle >  Math.PI) relAngle -= Math.PI*2;
+        while (relAngle < -Math.PI) relAngle += Math.PI*2;
+        return { a, dist, relAngle };
+    }).sort((a,b) => a.dist - b.dist);
+
+    const panelW = W * 0.14;
+    const rightPanelCX = W * 0.91, rightPanelTop = H * 0.12;
+    ctx.fillStyle = 'rgba(0,15,0,0.85)'; ctx.strokeStyle = 'rgba(0,255,80,0.4)'; ctx.lineWidth = 1;
+    roundRect(ctx, rightPanelCX - panelW/2, rightPanelTop, panelW, H * 0.52, 6);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#0f0'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('RADAR', rightPanelCX, rightPanelTop + 14);
+    ctx.fillStyle = 'rgba(0,255,80,0.3)';
+    ctx.fillRect(rightPanelCX - panelW/2 + 4, rightPanelTop + 18, panelW - 8, 1);
+
+    const radarCX = rightPanelCX, radarCY = rightPanelTop + 26 + panelW * 0.42, radarR = panelW * 0.40;
+    ctx.beginPath(); ctx.arc(radarCX, radarCY, radarR, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,30,0,0.8)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,255,80,0.3)'; ctx.lineWidth = 1; ctx.stroke();
+    for (let r = 1; r <= 2; r++) {
+        ctx.beginPath(); ctx.arc(radarCX, radarCY, radarR * r/2, 0, Math.PI*2);
+        ctx.strokeStyle = 'rgba(0,255,80,0.15)'; ctx.lineWidth = 0.5; ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(0,255,80,0.15)'; ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(radarCX-radarR, radarCY); ctx.lineTo(radarCX+radarR, radarCY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(radarCX, radarCY-radarR); ctx.lineTo(radarCX, radarCY+radarR); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0,200,80,0.5)'; ctx.font = '7px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('FWD', radarCX, radarCY - radarR + 9);
+    ctx.beginPath(); ctx.arc(radarCX, radarCY, 3, 0, Math.PI*2);
+    ctx.fillStyle = '#00ff80'; ctx.fill();
+
+    const radarScale = radarR / 18000;
+    for (const { relAngle, dist } of sorted) {
+        const rawDist = dist * radarScale;
+        const clamped = rawDist > radarR - 6;
+        const blipDist = Math.min(rawDist, radarR - 6);
+        const bx2 = radarCX + Math.sin(relAngle) * blipDist;
+        const by2 = radarCY - Math.cos(relAngle) * blipDist;
+        const urgColor2 = dist < 800 ? '#ff2222' : dist < 2000 ? '#ffaa00' : '#ff6666';
+        if (clamped) {
+            // Draw a small inward-pointing triangle to indicate direction to off-range enemy
+            ctx.save();
+            ctx.translate(bx2, by2);
+            ctx.rotate(relAngle);
+            ctx.beginPath();
+            ctx.moveTo(0, -6); ctx.lineTo(4, 2); ctx.lineTo(-4, 2); ctx.closePath();
+            ctx.fillStyle = urgColor2; ctx.fill();
+            ctx.restore();
+        } else {
+            ctx.beginPath(); ctx.arc(bx2, by2, 3.5, 0, Math.PI*2);
+            ctx.fillStyle = urgColor2; ctx.fill();
+        }
+    }
+
+    ctx.fillStyle = '#ff4444'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(aiPlanes.length + ' BOGEYS', rightPanelCX, radarCY + radarR + 14);
+
+    if (sorted.length > 0) {
+        const nearest = sorted[0];
+        const threatColor = nearest.dist < 600 ? '#ff0000' : nearest.dist < 1800 ? '#ffaa00' : '#00ff80';
+        ctx.fillStyle = threatColor; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        const threatLabel = nearest.dist < 600 ? '!! DANGER !!' : nearest.dist < 1800 ? 'CLOSE' : 'TRACKING';
+        ctx.fillText(threatLabel, rightPanelCX, radarCY + radarR + 26);
+    }
+    ctx.textAlign = 'left';
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.lineTo(x+w-r, y); ctx.arcTo(x+w, y, x+w, y+r, r);
+    ctx.lineTo(x+w, y+h-r); ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+    ctx.lineTo(x+r, y+h); ctx.arcTo(x, y+h, x, y+h-r, r);
+    ctx.lineTo(x, y+r); ctx.arcTo(x, y, x+r, y, r);
+    ctx.closePath();
+}
+
+function drawGauge(x, y, r, label, val, max) {
+    const pct = Math.max(0, Math.min(1, val / max));
+    const startAngle = Math.PI * 0.75, endAngle = Math.PI * 2.25;
+    const valAngle = startAngle + pct * (endAngle - startAngle);
+    ctx.beginPath(); ctx.arc(x, y, r, startAngle, endAngle);
+    ctx.strokeStyle = '#002200'; ctx.lineWidth = 4; ctx.stroke();
+    const col = pct > 0.5 ? '#0f0' : pct > 0.25 ? '#ff0' : '#f44';
+    ctx.beginPath(); ctx.arc(x, y, r, startAngle, valAngle);
+    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(valAngle) * (r-4), y + Math.sin(valAngle) * (r-4));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#0a0'; ctx.font = '7px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(label, x, y + r + 10);
+    ctx.fillStyle = '#0f0'; ctx.font = 'bold 9px monospace';
+    ctx.fillText(val, x, y + 4);
+    ctx.textAlign = 'left';
+}
+
+update();
+</script>
+</body>
+<footer>© 2026 Thatcher Graham</footer>
+</html>

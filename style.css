@@ -1,0 +1,98 @@
+body {
+    font-family: Arial;
+    background:#0f172a;
+    color:white
+}
+nav a {
+    margin:10px;color:cyan
+}
+nav a:hover {
+    cursor: pointer;
+    color:yellow
+}
+.section {
+    padding:20px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+@keyframes fade {
+    from{opacity:0}to{opacity:1}
+}
+.section {
+    animation:fade 2s
+}
+#lightbox {
+    display: none;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background:black
+}
+#urls {
+    background: #020617;
+    padding: 15px;
+    margin-left: -15px;
+    margin-right: -15px;
+    text-align: center;
+}
+h1 {
+    display: flex;
+    justify-self: center;
+}
+p {
+    display: flex;
+    justify-self: center;
+}
+h2 {
+    display: flex;
+    justify-self: center;
+}
+footer {
+    display: flex;
+    justify-self: center;
+}
+dl {
+    display: flex;
+    justify-self: center;
+    flex-direction: column;
+}
+dt {
+    margin-left: 20px;
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+dd {
+    margin-left: 22px;
+}
+input {
+    display: flex;
+    justify-self: center;
+}
+select {
+    display: flex;
+    justify-self: center;
+}
+button {
+    display: flex;
+    justify-self: center;
+}
+#skibidi {
+    display: flex;
+    justify-self: center;
+}
+#ohio {
+    display: flex;
+    justify-self: center;
+}
+#fandumtax {
+    display: flex;
+    justify-self: center;
+}
+h3 {
+    display: flex;
+    justify-self: center; 
+}
+img {
+    display: flex;
+    justify-self: center; 
+}

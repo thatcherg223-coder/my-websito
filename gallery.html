@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Gallery</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon4.png">
+</head>
+<body>
+<header><h1>Gallery</h1></header>
+<nav>
+<div id="urls">
+    <a href="index.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="game.html">Game</a>
+    <a href="gallery.html">Gallery</a>
+    <a href="contact.html">Contact</a>
+    <a href="feedback.html">Feedback</a>
+</div>
+</nav>
+<div class="section">
+<img src="Screenshot_1-5-2026_04342_127.0.0.1.png" width="300" height="200" onclick="openLightbox(this.src)">
+<img src="Screenshot_1-5-2026_04437_127.0.0.1.svg" width="300" height="200"onclick="openLightbox(this.src)">
+<img src="Screenshot_1-5-2026_04556_127.0.0.1.jpeg" width="300" height="200"onclick="openLightbox(this.src)">
+</div>
+<div id="lightbox" onclick="closeLightbox()"></div>
+<footer>© 2026 Thatcher Graham</footer>
+<script src="script.js"></script>
+</body>
+</html>
